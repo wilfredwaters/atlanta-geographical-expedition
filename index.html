@@ -179,6 +179,8 @@
 <li><strong>Minority share:</strong> the percent of residents who are a racial or ethnic minority.</li>
 <li><strong>No-diploma layer:</strong> magenta outlines mark the priority tracts described above, and blue outlines mark the Dunwoody cluster tracts. Both are outlines only, with no fill.</li>
 <li><strong>3D:</strong> raises each tract by the measure that colors it, so the measure reads as terrain. #1 driver is a category, not an amount, so those tracts rise by overall SVI: color shows the top driver, height shows how vulnerable the tract is. Heights are exaggerated; a slider changes by how much. <b>Stretch each county</b> fits heights to each county's own range, which brings out small differences; compare heights only within a county then.</li>
+<li><strong>Legend:</strong> tap an entry to hide or show it.</li>
+<li><strong>My location</strong> (target button, bottom right of the map): shows where you are and opens your tract. Your browser asks first. The app does not store or send your location, but the background map's provider can see which area you view.</li>
 <li><strong>County buttons</strong> (top): one per county, grouped by city: Atlanta (DeKalb, Fulton, Clayton) and Detroit (Wayne, Oakland, Macomb).</li>
 <li><strong>Hover over a tract</strong> for its score, top drivers and rates with margins of error. Click or tap to pin it.</li>
 <li><strong>Background:</strong> street, gray or topographic map.</li>
@@ -577,6 +579,7 @@ window.SVI={DATA:DATA,popupHtml:popupHtml,explainText:explainText,aiUrl:aiUrl,ho
 })();
 
 </script>
+<script src="locate.js"></script>
 <script src="redlining.js"></script>
 <script src="ui.js"></script>
 <script src="terrain.js"></script>

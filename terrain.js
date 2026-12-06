@@ -49,7 +49,8 @@ function setHeights(){
   tracts.forEach(function(f){
     var v = c.value(f.d);
     f.fill = rgb(c.color(f.d));
-    if(v === undefined){ f.h = 0; return; }
+    f.off = UI.off[UI.cls(UI.color, c.color(f.d))];
+    if(v === undefined || f.off){ f.h = 0; return; }
     var r = range(f.id), t = (v - r[0]) / ((r[1] - r[0]) || 1);
     f.h = (BASE_M + MAX_M * Math.max(0, Math.min(1, t))) * UI.height * UI.fit;
   });
@@ -123,7 +124,7 @@ function buildLines(){
   TRAMS.features.forEach(function(f){
     var g = f.geometry, early = f.properties.y === 'early';
     (g.type === 'LineString' ? [g.coordinates] : g.coordinates).forEach(function(c){
-      lines.trams.push({pts:sample(c, false), color:rgb(HOLC.TRAM_COL, early ? 150 : 255), w:early ? 1.5 : 2.5});
+      lines.trams.push({pts:sample(c, false), color:rgb(HOLC.TRAM_COL, early ? 150 : 255), w:early ? 1.5 : 2.5, cls:early ? 'k-tram-early' : 'k-tram-main'});
     });
   });
   COUNTY_LINES.features.forEach(function(f){
@@ -155,32 +156,34 @@ var TILES = {
 };
 
 function layers(){
-  var t = TILES[UI.base], out = [];
+  var t = TILES[UI.base], out = [], seen = tracts.filter(function(f){ return !f.off; });
   out.push(new deck.TileLayer({id:'base-' + UI.base, data:t[0], maxZoom:t[1], tileSize:256,
     renderSubLayers:function(p){
       var b = p.tile.boundingBox;
       return new deck.BitmapLayer(p, {data:null, image:p.data, bounds:[b[0][0], b[0][1], b[1][0], b[1][1]]});
     }}));
-  out.push(new deck.GeoJsonLayer({id:'tracts', data:tracts, extruded:true, pickable:true,
+  out.push(new deck.GeoJsonLayer({id:'tracts', data:seen, extruded:true, pickable:true,
     getFillColor:function(f){ return f.fill; }, getElevation:function(f){ return f.h; },
     material:{ambient:0.55, diffuse:0.6, shininess:12, specularColor:[30, 30, 30]},
     updateTriggers:{getFillColor:[UI.color], getElevation:[UI.color, UI.scale, UI.height, UI.fit]}}));
 
   var rims = [];
-  tracts.forEach(function(f){ rims = rims.concat(rim(f, [255, 255, 255, 170], 0.8)); });
+  seen.forEach(function(f){ rims = rims.concat(rim(f, [255, 255, 255, 170], 0.8)); });
   out.push(pathLayer('rims', rims));
 
   function draped(k, climb){
     var all = [];
-    lines[k].forEach(function(l){ drape(l.pts, climb).forEach(function(r){ all.push({path:r, color:l.color, w:l.w}); }); });
+    lines[k].filter(function(l){ return !UI.off[l.cls]; }).forEach(function(l){ drape(l.pts, climb).forEach(function(r){ all.push({path:r, color:l.color, w:l.w}); }); });
     return all;
   }
   if(UI.on('county')){ out.push(pathLayer('county', draped('county', true))); }
   if(UI.on('trams')){ out.push(pathLayer('trams', draped('trams', false))); }
   if(UI.on('nohs')){
     var o = [];
-    NOHS_PRI.forEach(function(id){ o = o.concat(outline(id, rgb('#e6007e'), 4)); });
-    NOHS_CLU.forEach(function(id){ o = o.concat(outline(id, rgb('#08519c'), 4)); });
+    [[NOHS_PRI, '#e6007e'], [NOHS_CLU, '#08519c']].forEach(function(g){
+      if(UI.off[UI.cls('nohs', g[1])]){ return; }
+      g[0].forEach(function(id){ o = o.concat(outline(id, rgb(g[1]), 4)); });
+    });
     out.push(pathLayer('nohs', o));
   }
   return out;
@@ -188,11 +191,20 @@ function layers(){
 
 var base = [];
 function marked(){ return UI.marked ? [pathLayer('mark', outline(UI.marked, [17, 17, 17, 255], 4))] : []; }
+// My location, on top of its tract and never hidden behind a block.
+function meDot(){
+  var me = UI.locate && UI.locate.me;
+  if(!me){ return []; }
+  var t = tractAt(me.lng, me.lat);
+  return [new deck.ScatterplotLayer({id:'me', data:[[me.lng, me.lat, (t ? t.h : 0) + LIFT_M]], getPosition:function(d){ return d; },
+    getRadius:8, radiusUnits:'pixels', billboard:true, stroked:true, getFillColor:[26, 115, 232], getLineColor:[255, 255, 255],
+    getLineWidth:3, lineWidthUnits:'pixels', parameters:{depthCompare:'always'}, updateTriggers:{getPosition:[UI.color, UI.scale, UI.height, UI.fit]}})];
+}
 function redraw(){
   if(!deckgl || !isOpen){ return; }
-  var key = [UI.color, UI.scale, UI.height, UI.fit, UI.base, UI.on('county'), UI.on('trams'), UI.on('nohs')].join();
+  var key = [UI.color, UI.scale, UI.height, UI.fit, UI.base, UI.on('county'), UI.on('trams'), UI.on('nohs'), JSON.stringify(UI.off)].join();
   if(key !== redraw.key){ redraw.key = key; setHeights(); base = layers(); caption(); msg.textContent = TILES[UI.base][2] + ' · ' + help(); }
-  deckgl.setProps({layers:base.concat(marked())});
+  deckgl.setProps({layers:base.concat(marked(), meDot())});
 }
 // On-map caption, as the legend sits below the map on phones.
 function caption(){
@@ -212,7 +224,8 @@ function setCam(v, ms){
 }
 
 function start(){
-  build(); buildLines();
+  if(!tracts){ build(); }
+  buildLines();
   view = fromMap();
   deckgl = new deck.Deck({parent:box, views:new deck.MapView({repeat:false}), viewState:view, layers:[],
     controller:{touchRotate:true, dragRotate:true},
@@ -239,8 +252,10 @@ function open(){
   s.onerror = fail;
   document.head.appendChild(s);
 }
+// Bring the flat map to where the 3D camera is.
+function toMap(){ if(deckgl && isOpen){ map.setView([view.latitude, view.longitude], Math.round(view.zoom + 1), {animate:false}); } }
 function close(){
-  if(deckgl && isOpen){ map.setView([view.latitude, view.longitude], Math.round(view.zoom + 1), {animate:false}); }
+  toMap();
   isOpen = false;
   box.hidden = true;
 }
@@ -254,5 +269,5 @@ document.getElementById('tbtn').onclick = function(e){
 
 UI.redraw3d = redraw;
 UI.fly3d = function(){ if(isOpen && deckgl){ setCam(fromMap(), 0); } };
-return {open:open, close:close};
+return {open:open, close:close, toMap:toMap, at:function(x, y){ if(!tracts){ build(); } return tractAt(x, y); }};
 })();

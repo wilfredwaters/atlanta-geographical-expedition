@@ -138,8 +138,8 @@ function scanLayer(pane){
 function areaLayer(pane, outline){
   return L.geoJson(HOLC_AREAS, {pane:pane, renderer:L.svg({pane:pane}),
     style:function(f){ var g=f.properties.g;
-      return outline ? {color:HOLC_EDGE[g], weight:3, fillColor:HOLC_COL[g], fillOpacity:0, opacity:1}
-                     : {color:HOLC_EDGE[g], weight:1, fillColor:HOLC_COL[g], fillOpacity:0.75, opacity:1}; },
+      return outline ? {color:HOLC_EDGE[g], weight:3, fillColor:HOLC_COL[g], fillOpacity:0, opacity:1, className:UI.cls('holc', HOLC_COL[g])}
+                     : {color:HOLC_EDGE[g], weight:1, fillColor:HOLC_COL[g], fillOpacity:0.75, opacity:1, className:UI.cls('holc', HOLC_COL[g])}; },
     onEachFeature:function(f,l){ l.on('click', function(){ UI.show(areaHtml(f.properties), f.properties.c+f.properties.l, true); });
       tipOn(l, function(){ return areaTip(f.properties); }); },
     attribution:CITE});
@@ -158,7 +158,7 @@ function tractLayer(pane){
     L.geoJson(fc, {pane:pane, renderer:L.svg({pane:pane}),
       filter:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id]; return t && t[0] >= MIN_COVER; },
       style:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id], k=hrsGrade(t[1]);
-        return {fillColor:HOLC_COL[k], fillOpacity:0.8, color:'white', weight:0.5}; },
+        return {fillColor:HOLC_COL[k], fillOpacity:0.8, color:'white', weight:0.5, className:UI.cls('holc', HOLC_COL[k])}; },
       onEachFeature:function(f,l){ var id=f.properties.GEOID||f.id; l.on('click', function(){ UI.show(tractHtml(id), id, true); });
         tipOn(l, function(){ return tractTip(id); }); },
       attribution:CITE}).addTo(g);
@@ -306,7 +306,7 @@ function tramTip(p){
 function tramLayer(){
   return L.geoJson(TRAMS, {pane:TRAM, renderer:L.svg({pane:TRAM}),
     style:function(f){ var early = f.properties.y === 'early';
-      return {color:TRAM_COL, weight:early ? 1.5 : 2.5, opacity:early ? 0.75 : 0.95, dashArray:early ? '5 5' : null}; },
+      return {color:TRAM_COL, weight:early ? 1.5 : 2.5, opacity:early ? 0.75 : 0.95, dashArray:early ? '5 5' : null, className:early ? 'k-tram-early' : 'k-tram-main'}; },
     onEachFeature:function(f,l){ l.on('click', function(){ UI.show(tramHtml(f.properties), 'tram', true); });
       tipOn(l, function(){ return tramTip(f.properties); }); }});
 }
