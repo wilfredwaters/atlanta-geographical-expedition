@@ -17,13 +17,15 @@ var SVI_KEY = [['#238443','High (0.75-1.00)'],['#78c679','Moderate-high (0.50-0.
 var MIN_KEY = [['#3f007d','97%+'],['#6a51a3','90-97%'],['#9e9ac8','75-90%'],['#cbc9e2','50-75%'],['#f2f0f7','Under 50%']];
 var COLORS = {
   svi:{title:'Overall SVI (national percentile)', layer:choropleth_16a573e410c3036aa9f5ae79511ce959, key:SVI_KEY,
-    lo:0, hi:1, height:'higher overall SVI', value:function(d){ return d.r; }, color:function(d){ return sviCol(d.r); }},
+    lo:0, hi:1, height:'overall SVI', value:function(d){ return d.r; }, color:function(d){ return sviCol(d.r); }},
   driver:{title:'#1 structural driver', layer:geo_json_cbd8c3b3a785c6e242ed10f7b457e624,
     key:Object.keys(DRV_COL).map(function(k){ return [DRV_COL[k], SVI.LAB[k]]; }),
-    lo:7, hi:20, height:'that driver is a bigger share of the score (7% to 20%+)', value:function(d){ return d.s ? d.s[0][1] : undefined; },
+    // A driver is a category, so height is overall SVI. Its share of the
+    // score would mislead: it runs highest in the least vulnerable tracts.
+    lo:0, hi:1, height:'overall SVI', value:function(d){ return d.r; },
     color:function(d){ return d.s ? DRV_COL[d.s[0][0]] : '#cccccc'; }},
   minority:{title:'Minority share', layer:minority_layer, key:MIN_KEY,
-    lo:0, hi:100, height:'higher minority share', value:function(d){ return d.MINRTY ? d.MINRTY[0] : undefined; },
+    lo:0, hi:100, height:'minority share', value:function(d){ return d.MINRTY ? d.MINRTY[0] : undefined; },
     color:function(d){ return d.MINRTY ? mcol(d.MINRTY[0], false) : '#eeeeee'; }},
   none:{title:'', layer:geo_json_61cc50ef9183145099fdb1e3ebcef135, key:[]}
 };
@@ -66,9 +68,10 @@ function line(css, text){ return '<div><i class="ln" style="border-top:' + css +
 
 function legend(){
   var c = COLORS[UI.color], h = '', flat = UI.view === 'map';
-  if(c.title){ h += '<b>' + c.title + '</b>' + swatches(c.key); }
+  // 3D names color and height apart: they differ for #1 driver.
+  if(c.title){ h += '<b>' + (flat ? '' : 'Color: ') + c.title + '</b>' + swatches(c.key); }
   if(c.title && !flat){
-    h += '<small>Taller = ' + c.height + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>';
+    h += '<b>Height: ' + c.height + '</b><small>Taller = higher ' + c.height + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>';
   }
   if(flat && HOLC.state.mode !== 'off'){
     h += '<b>1930s HOLC grade</b>' + swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }))

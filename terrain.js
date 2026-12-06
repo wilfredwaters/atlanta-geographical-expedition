@@ -1,5 +1,5 @@
-// 3D view: census tracts raised by the variable that colors them, so the
-// variable reads as terrain. deck.gl (WebGL) loads on first use and draws
+// 3D view: census tracts raised by the variable that colors them (by overall
+// SVI for #1 driver, a category), so it reads as terrain. deck.gl (WebGL) loads on first use and draws
 // over the Leaflet map, which keeps the shared center and zoom.
 //
 // Lines ride on the terrain: each point takes its tract's height. County
@@ -191,8 +191,13 @@ function marked(){ return UI.marked ? [pathLayer('mark', outline(UI.marked, [17,
 function redraw(){
   if(!deckgl || !isOpen){ return; }
   var key = [UI.color, UI.scale, UI.height, UI.fit, UI.base, UI.on('county'), UI.on('trams'), UI.on('nohs')].join();
-  if(key !== redraw.key){ redraw.key = key; setHeights(); base = layers(); msg.textContent = TILES[UI.base][2] + ' · ' + help(); }
+  if(key !== redraw.key){ redraw.key = key; setHeights(); base = layers(); caption(); msg.textContent = TILES[UI.base][2] + ' · ' + help(); }
   deckgl.setProps({layers:base.concat(marked())});
+}
+// On-map caption, as the legend sits below the map on phones.
+function caption(){
+  var c = UI.COLORS[UI.color];
+  document.getElementById('tkey').innerHTML = '<b>Color:</b> ' + c.title + '<br><b>Height:</b> ' + c.height;
 }
 function help(){ return SVI.HOVER ? 'drag to move, right-drag to turn and tilt' : 'two fingers to turn and tilt'; }
 

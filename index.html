@@ -80,7 +80,7 @@
 <div id="top"><span id="vw"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="3d" aria-pressed="false">3D</button></span></div>
 <div id="mapbox">
             <div class="folium-map" id="map_81f614882c315cc8a20dc059629ce4e3" ></div>
-<div id="terrain" hidden><div id="tbtn"><button type="button" data-t="in" aria-label="Zoom in">+</button><button type="button" data-t="out" aria-label="Zoom out">&minus;</button><button type="button" data-t="left" aria-label="Turn left">&#8634;</button><button type="button" data-t="right" aria-label="Turn right">&#8635;</button></div><div id="tmsg"></div></div>
+<div id="terrain" hidden><div id="tkey"></div><div id="tbtn"><button type="button" data-t="in" aria-label="Zoom in">+</button><button type="button" data-t="out" aria-label="Zoom out">&minus;</button><button type="button" data-t="left" aria-label="Turn left">&#8634;</button><button type="button" data-t="right" aria-label="Turn right">&#8635;</button></div><div id="tmsg"></div></div>
 </div>
 <button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
 <div id="sheet">
@@ -178,7 +178,7 @@
 <li><strong>#1 structural driver:</strong> the biggest structural measure in each tract.</li>
 <li><strong>Minority share:</strong> the percent of residents who are a racial or ethnic minority.</li>
 <li><strong>No-diploma layer:</strong> magenta outlines mark the priority tracts described above, and blue outlines mark the Dunwoody cluster tracts. Both are outlines only, with no fill.</li>
-<li><strong>3D:</strong> raises each tract by the measure that colors it, so the measure reads as terrain. Overall SVI and minority share rise from zero. #1 driver rises with that driver's share of the score. Heights are exaggerated; a slider changes by how much. <b>Stretch each county</b> fits heights to each county's own range, which brings out small differences; compare heights only within a county then.</li>
+<li><strong>3D:</strong> raises each tract by the measure that colors it, so the measure reads as terrain. #1 driver is a category, not an amount, so those tracts rise by overall SVI: color shows the top driver, height shows how vulnerable the tract is. Heights are exaggerated; a slider changes by how much. <b>Stretch each county</b> fits heights to each county's own range, which brings out small differences; compare heights only within a county then.</li>
 <li><strong>County buttons</strong> (top): one per county, grouped by city: Atlanta (DeKalb, Fulton, Clayton) and Detroit (Wayne, Oakland, Macomb).</li>
 <li><strong>Hover over a tract</strong> for its score, top drivers and rates with margins of error. Click or tap to pin it.</li>
 <li><strong>Background:</strong> street, gray or topographic map.</li>
