@@ -51,6 +51,8 @@
 
         
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.5/d3.min.js"></script>
+    <title>Atlanta Geographical Expedition</title>
+    <link rel="stylesheet" href="ui.css"/>
     <script src="counties.js"></script>
     <script src="holc.js"></script>
     <script src="trams.js"></script>
@@ -75,41 +77,39 @@
     
     
     
+<div id="top"><span id="vw"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="3d" aria-pressed="false">3D</button></span></div>
+<div id="mapbox">
             <div class="folium-map" id="map_81f614882c315cc8a20dc059629ce4e3" ></div>
+<div id="terrain" hidden><div id="tbtn"><button type="button" data-t="in" aria-label="Zoom in">+</button><button type="button" data-t="out" aria-label="Zoom out">&minus;</button><button type="button" data-t="left" aria-label="Turn left">&#8634;</button><button type="button" data-t="right" aria-label="Turn right">&#8635;</button></div><div id="tmsg"></div></div>
+</div>
+<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
+<div id="sheet">
+<div id="info" hidden><div class="ihd"><span></span><button type="button" class="btn" id="infoClose">Close</button></div><div class="ibd"></div><div id="infoEdge" role="separator" aria-orientation="vertical" aria-label="Resize details" tabindex="0"></div></div>
+<div id="side">
+<div id="ctl">
+<h1>Atlanta Geographical Expedition</h1>
+<p class="sub">Social vulnerability by census tract, Atlanta and Detroit, against 1930s redlining.</p>
+<h2>Color tracts by</h2>
+<div class="seg" data-ui="color"><button type="button" data-v="svi">Overall SVI</button><button type="button" data-v="driver">#1 driver</button><button type="button" data-v="minority">Minority share</button><button type="button" data-v="none" id="c-none">None</button></div>
+<div id="c3d" hidden><h2>Terrain height</h2>
+<label>Exaggeration <input type="range" id="tall" min="0.3" max="2.5" step="0.1" value="1"></label>
+<div class="seg" data-ui="scale"><button type="button" data-v="all">Same scale everywhere</button><button type="button" data-v="each">Stretch each county</button></div></div>
+<h2>Show</h2>
+<label><input type="checkbox" id="x-county" checked> County boundaries</label>
+<label><input type="checkbox" id="x-trams" checked> Historic streetcar lines</label>
+<label><input type="checkbox" id="x-nohs" checked> No-diploma priority tracts (DeKalb)</label>
+<div id="holc-ctl"></div>
+<h2>Legend</h2>
+<div id="lg"></div>
+<h2>Background</h2>
+<div class="seg" data-ui="base"><button type="button" data-v="osm">Streets</button><button type="button" data-v="gray">Gray</button><button type="button" data-v="topo">Topo</button></div>
+</div>
+<div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize sections" tabindex="0"></div>
         
-<style>.legend.leaflet-control{display:none}
-#about{position:fixed;top:10px;left:10px;bottom:10px;width:min(420px,calc(100vw - 20px));z-index:10000;background:#fff;border:1px solid #888;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.3);display:flex;flex-direction:column;font:14px/1.45 -apple-system,Segoe UI,Arial,sans-serif}
-#about .hd{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #ddd;font-weight:bold}
-#about .bd{overflow-y:auto;padding:4px 14px 14px;-webkit-overflow-scrolling:touch}
-#about table{border-collapse:collapse;font-size:12px}#about td,#about th{border:1px solid #ccc;padding:3px}#about h1{font-size:18px}#about h2{font-size:16px;margin-top:16px}
-.btn{font:13px sans-serif;padding:6px 10px;border:1px solid #666;border-radius:6px;background:#fff;cursor:pointer}
-#reopen{position:fixed;bottom:22px;left:90px;z-index:9999;display:none}
-#lg{position:fixed;bottom:22px;right:8px;z-index:9998;background:rgba(255,255,255,.93);padding:6px 8px;font:11px sans-serif;border:1px solid #999;border-radius:6px;max-height:40vh;overflow-y:auto;max-width:200px}
-/* County names: black with a white halo, centered on the label point. */
-.cty-lbl span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#000;font:bold 15px -apple-system,Segoe UI,Arial,sans-serif;text-shadow:-2px 0 #fff,2px 0 #fff,0 -2px #fff,0 2px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff}
-/* 1930s redlining compare: panel, swipe bar, side-by-side map. */
-.holc-ctl{background:#fff;padding:6px 8px;font:12px sans-serif;max-width:250px}
-.holc-ctl .seg{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0}
-.holc-ctl .seg button{font:12px sans-serif;padding:3px 6px;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer}
-.holc-ctl .seg button.on{background:#222;color:#fff;border-color:#222}
-.holc-ctl .lbl{color:#555;margin-top:4px}
-.swipe-bar{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#222;z-index:800;cursor:ew-resize;touch-action:none;display:none}
-.swipe-knob{position:absolute;top:50%;left:-14px;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:#222;color:#fff;font:bold 18px/30px sans-serif;text-align:center}
-.swipe-bar span{position:absolute;top:8px;white-space:nowrap;background:#222;color:#fff;font:bold 12px sans-serif;padding:3px 6px;border-radius:4px}
-.swipe-l{right:8px}.swipe-r{left:8px}
-#map2{display:none}
-body.side #map_81f614882c315cc8a20dc059629ce4e3{width:50%}
-body.side #map2{display:block;position:fixed;top:0;right:0;width:50%;height:100%;border-left:3px solid #222}
-@media (max-width:700px){body.side #map_81f614882c315cc8a20dc059629ce4e3{width:100%;height:50%}body.side #map2{top:50%;width:100%;height:50%;border-left:0;border-top:3px solid #222}}
-.side-tag{background:#222;color:#fff;font:bold 12px sans-serif;padding:3px 6px;border-radius:4px}
-#holc-tip{position:fixed;z-index:10001;pointer-events:none;display:none;background:rgba(255,255,255,.95);border:1px solid #888;border-radius:4px;padding:2px 6px;font:12px sans-serif;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.hbar{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px}.hk{width:52px}.hv{height:12px;border:1px solid}.hn{color:#333}
-#lg i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:middle;border:1px solid #888}
-</style>
-<div id="about"><div class="hd"><span>About this map</span><button class="btn" onclick="document.getElementById('about').style.display='none';document.getElementById('reopen').style.display='block'">Close</button></div><div class="bd"><h1>About this map</h1>
+<div id="about"><h1>About this map</h1>
 <h2>The goal</h2>
 <p>This map supports equity in DeKalb County, Georgia. The aim is to find the structural causes of vulnerability so they can be removed. "Structural" means conditions built into how housing, jobs, health care and money work, not traits of the people who live there. The no-diploma layer narrows this to one structural driver, lack of a high school diploma. Across four of the five Dunwoody cluster elementary schools there are 673 unused seats (capacity minus enrollment, from an undated DeKalb planning table). This app is meant to help understand opportunities to fill them in a way that targets vulnerability reduction in other census tracts.</p>
-<p>The map also covers Fulton and Clayton counties, Georgia, so all sides of Atlanta are shown, and Metro Detroit's three counties, Wayne, Oakland and Macomb, Michigan. Detroit itself is in Wayne County, where William Bunge ran the first Detroit Geographical Expedition in 1968. Use the county buttons at top right, grouped by city, to move between them. Heavy black lines mark county boundaries. The legend for each layer is at bottom right. The no-diploma layer is DeKalb only. The findings below are for DeKalb.</p>
+<p>The map also covers Fulton and Clayton counties, Georgia, so all sides of Atlanta are shown, and Metro Detroit's three counties, Wayne, Oakland and Macomb, Michigan. Detroit itself is in Wayne County, where William Bunge ran the first Detroit Geographical Expedition in 1968. Use the county buttons at the top, grouped by city, to move between them. Heavy black lines mark county boundaries. The legend shows the layers that are on. The no-diploma layer is DeKalb only. The findings below are for DeKalb.</p>
 <h2>What the CDC Social Vulnerability Index is</h2>
 <p>The CDC Social Vulnerability Index (SVI) shows which places may need the most help in a disaster or crisis. It uses 16 measures, such as poverty, people without health insurance, and households with no car.</p>
 <p>The map works with census tracts. A census tract is a small neighborhood area set by the Census Bureau, usually with 2,500 to 8,000 people. DeKalb has 203 tracts. 201 of them have SVI data, and this map uses all 201. Fulton has 327 tracts (325 with data), Clayton 70 (69) Wayne has 625 (582 with data), Oakland 350 (343) and Macomb 243 (236). Tracts without data are shown in gray.</p>
@@ -178,14 +178,14 @@ body.side #map2{display:block;position:fixed;top:0;right:0;width:50%;height:100%
 <li><strong>#1 structural driver:</strong> the biggest structural measure in each tract.</li>
 <li><strong>Minority share:</strong> the percent of residents who are a racial or ethnic minority.</li>
 <li><strong>No-diploma layer:</strong> magenta outlines mark the priority tracts described above, and blue outlines mark the Dunwoody cluster tracts. Both are outlines only, with no fill.</li>
-<li><strong>Legend</strong> (bottom right): colors for each layer. Hide it, or bring it back with the Legend button.</li>
-<li><strong>County buttons</strong> (top right): one per county, grouped by city: Atlanta (DeKalb, Fulton, Clayton) and Detroit (Wayne, Oakland, Macomb).</li>
-<li><strong>Tap any tract</strong> to see its score, top drivers and rates with margins of error.</li>
-<li><strong>Switch the background map</strong> with the layer button in the top right (street map, gray map or topographic map).</li>
+<li><strong>3D:</strong> raises each tract by the measure that colors it, so the measure reads as terrain. Overall SVI and minority share rise from zero. #1 driver rises with that driver's share of the score. Heights are exaggerated; a slider changes by how much. <b>Stretch each county</b> fits heights to each county's own range, which brings out small differences; compare heights only within a county then.</li>
+<li><strong>County buttons</strong> (top): one per county, grouped by city: Atlanta (DeKalb, Fulton, Clayton) and Detroit (Wayne, Oakland, Macomb).</li>
+<li><strong>Hover over a tract</strong> for its score, top drivers and rates with margins of error. Click or tap to pin it.</li>
+<li><strong>Background:</strong> street, gray or topographic map.</li>
 </ul>
 <h2>Redlining then, vulnerability now</h2>
 <p>In the late 1930s the federal Home Owners' Loan Corporation (HOLC) graded neighborhoods for mortgage risk, from A (green, "best") to D (red, "hazardous"). D areas were "redlined": lenders treated them as too risky. The appraisers' own notes show that Black residents, immigrants and working-class jobs pushed a grade down. The map has HOLC maps for Atlanta (1938), Detroit (1939) and Pontiac (1937).</p>
-<p><b>How to look.</b> Open <b>Compare with 1930s redlining</b> (top right). <b>Swipe</b> puts today's map on the left and the 1930s map on the right; drag the bar across a neighborhood. <b>Side by side</b> shows two maps that move together; a ring marks your cursor's spot on the other map. <b>Overlay</b> lays the 1930s layer over today's map, with an opacity slider. Pick the 1930s layer: the <b>original maps</b> (scans), the <b>HOLC grades</b> (click an area to read its 1930s description), or the <b>tract score</b>.</p>
+<p><b>How to look.</b> Use <b>Compare with 1930s redlining</b> (flat map only). <b>Swipe</b> puts today's map on the left and the 1930s map on the right; drag the bar across a neighborhood. <b>Side by side</b> shows two maps that move together; a ring marks your cursor's spot on the other map. <b>Overlay</b> lays the 1930s layer over today's map, with an opacity slider. Pick the 1930s layer: the <b>original maps</b> (scans), the <b>HOLC grades</b> (click an area to read its 1930s description), or the <b>tract score</b>.</p>
 <p><b>Tract score.</b> Each census tract gets a historic redlining score: the area-weighted average of the grades that covered it, from 1 (all A) to 4 (all D). Only tracts at least 20% graded count. Tract popups show it.</p>
 <p><b>What the numbers show.</b> Average SVI 2022 by the 1930s grade that covered most of each tract:</p>
 <div id="holc-chart"></div>
@@ -202,12 +202,10 @@ body.side #map2{display:block;position:fixed;top:0;right:0;width:50%;height:100%
 <li>The data describes neighborhoods, not individual people.</li>
 <li>Two things happening together does not prove one causes the other.</li>
 <li>The data covers 2018 to 2022 (CDC/ATSDR SVI 2022, based on the American Community Survey).</li>
-</ul></div></div>
-<button id="reopen" class="btn" onclick="document.getElementById('about').style.display='flex';this.style.display='none'">About this map</button>
-<div id="lg"><b>Overall SVI (national)</b>
-<div><i style="background:#238443"></i>High (0.75-1.00)</div><div><i style="background:#78c679"></i>Moderate-high (0.50-0.75)</div><div><i style="background:#c2e699"></i>Low-moderate (0.25-0.50)</div><div><i style="background:#ffffcc"></i>Low (0.00-0.25)</div>
-<b>#1 structural driver</b><div><i style="background:#e41a1c"></i>Below 150% poverty</div><div><i style="background:#377eb8"></i>Unemployment</div><div><i style="background:#4daf4a"></i>Housing cost burden</div><div><i style="background:#984ea3"></i>No high school diploma</div><div><i style="background:#ff7f00"></i>Uninsured</div><div><i style="background:#a65628"></i>Limited English</div><div><i style="background:#f781bf"></i>Multi-unit housing</div><div><i style="background:#999999"></i>Mobile homes</div><div><i style="background:#66c2a5"></i>Crowding</div><div><i style="background:#000000"></i>No vehicle</div><div><i style="background:#ffd92f"></i>Minority status</div><b>Minority share</b>
-<div><i style="background:#3f007d"></i>97%+</div><div><i style="background:#6a51a3"></i>90-97%</div><div><i style="background:#9e9ac8"></i>75-90%</div><div><i style="background:#cbc9e2"></i>50-75%</div><div><i style="background:#f2f0f7"></i>Under 50%</div></div></body>
+</ul></div>
+<div id="edge" role="separator" aria-orientation="vertical" aria-label="Resize panel" tabindex="0"></div>
+</div>
+</div></body>
 <script>
     
     
@@ -502,15 +500,6 @@ countyLayer.addTo(cmap);
 
 // County buttons, grouped by city. Detroit is 600 miles from Atlanta.
 var CITY=[['Atlanta',['DeKalb','Fulton','Clayton']],['Detroit',['Wayne','Oakland','Macomb']]];
-var jump=L.control({position:'topright'});
-jump.onAdd=function(){ var div=L.DomUtil.create('div','leaflet-bar'); div.style.cssText='background:#fff;padding:4px 6px;font:12px sans-serif';
-  CITY.forEach(function(c){
-    var h=L.DomUtil.create('div','',div); h.textContent=c[0]; h.style.cssText='font-weight:bold;margin:4px 0 2px';
-    c[1].forEach(function(k){ var b=L.DomUtil.create('button','btn',div); b.textContent=k; b.style.cssText='display:block;width:100%;margin:2px 0;padding:3px 6px';
-      b.onclick=function(){ cmap.fitBounds(ctyBounds[k]); }; });
-  });
-  L.DomEvent.disableClickPropagation(div); return div; };
-jump.addTo(cmap);
 
 var NOHS_PRI = ["13089021420", "13089023431", "13089022012", "13089021410", "13089023427", "13089021204", "13089021308", "13089022011", "13089021310", "13089021812", "13089022016"], NOHS_CLU = ["13089021210", "13089021224", "13089021229"];
 var noHsSrc = geo_json_bf9a23d19065cc6d2d806ecafd7be546;
@@ -524,37 +513,6 @@ var noHsGroup = L.featureGroup([
   L.geoJSON({type:'FeatureCollection', features:noHsPri}, {style:{fillColor:'#e6007e', fillOpacity:0, color:'#e6007e', weight:4}}),
   L.geoJSON({type:'FeatureCollection', features:noHsClu}, {style:{fillColor:'#08519c', fillOpacity:0, color:'#08519c', weight:4}})
 ]);
-noHsGroup.addTo(map_81f614882c315cc8a20dc059629ce4e3);
-map_81f614882c315cc8a20dc059629ce4e3.on('overlayadd', function(){
-  if(!map_81f614882c315cc8a20dc059629ce4e3.hasLayer(noHsGroup)) return;
-  noHsGroup.eachLayer(function(s){ if(s.bringToFront) s.bringToFront(); });
-});
-var layer_control_097befece45624d0ea761f79e99176c6_layers = {
-                base_layers : {
-                    "OpenStreetMap" : tile_layer_89240c9b1be5fc90cde2dd77200731a4,
-                    "Esri World Gray Canvas" : tile_gray,
-                    "USGS Topo" : tile_topo,
-                },
-                overlays :  {
-                    "No-diploma priority (magenta) + Dunwoody cluster (blue), DeKalb only" : noHsGroup,
-                    "Minority share" : minority_layer,
-                    "Overall SVI" : choropleth_16a573e410c3036aa9f5ae79511ce959,
-                    "#1 structural driver" : geo_json_cbd8c3b3a785c6e242ed10f7b457e624,
-                    "Click for details" : geo_json_61cc50ef9183145099fdb1e3ebcef135,
-                    "County boundaries" : countyLayer,
-                },
-            };
-            let layer_control_097befece45624d0ea761f79e99176c6 = L.control.layers(
-                layer_control_097befece45624d0ea761f79e99176c6_layers.base_layers,
-                layer_control_097befece45624d0ea761f79e99176c6_layers.overlays,
-                {
-  "position": "topright",
-  "collapsed": true,
-  "autoZIndex": true,
-}
-            ).addTo(map_81f614882c315cc8a20dc059629ce4e3);
-
-        
 </script>
 <script>
 (function(){
@@ -614,113 +572,12 @@ function explainText(id){var d=DATA[id];var tr=id.slice(5);var trn=String(parseI
  p.push('<small>These numbers come from a survey (2018-2022), so they have a margin of error. They describe the neighborhood, not any one person.</small>');
  return p.map(function(x){return '<p style="margin:6px 0">'+x+'</p>';}).join('');}
 window.toggleExplain=function(btn,id){var e=btn.nextElementSibling;if(e.style.display=='none'){if(!e.innerHTML)e.innerHTML=explainText(id);e.style.display='block';btn.textContent='Hide explanation';}else{e.style.display='none';btn.textContent='Explain this tract';}
- var pp=map_81f614882c315cc8a20dc059629ce4e3._popup;if(pp){pp._updateLayout();pp._updatePosition();if(pp._adjustPan)pp._adjustPan();}};
-var o=layer_control_097befece45624d0ea761f79e99176c6_layers.overlays;
-function bindAll(l){ if(l.eachLayer && !l.feature){ if(l.unbindPopup) l.unbindPopup(); if(l.unbindTooltip) l.unbindTooltip(); l.eachLayer(bindAll); return; }
-  if(l.feature){ var id=l.feature.properties.GEOID||l.feature.id; if(!DATA[id]) return;
-    if(l.unbindTooltip) l.unbindTooltip(); if(l.unbindPopup) l.unbindPopup(); l.off('click');
-    l.bindPopup(popupHtml(id),{maxWidth:300,maxHeight:Math.round(window.innerHeight*0.6),autoPanPadding:[10,10]}); l.options.interactive=true; } }
-for(var n in o) bindAll(o[n]);
-window.SVI={DATA:DATA,popupHtml:popupHtml,explainText:explainText,aiUrl:aiUrl,holcLine:holcLine};
-(function(){
-var HOVER=!window.matchMedia('(hover: none)').matches;
-window.SVI.HOVER=HOVER;
-if(!HOVER) return;
-var map=map_81f614882c315cc8a20dc059629ce4e3, hoverT=null, closeT=null, hl=null, overPopup=false;
-function highlight(l){ if(hl&&hl!==l&&hl.__orig){ hl.setStyle(hl.__orig); }
-  if(l&&l!==hl){ l.__orig={weight:l.options.weight,color:l.options.color,opacity:l.options.opacity}; l.setStyle({weight:3,color:'#111111',opacity:1}); }
-  hl=l||null; }
-function closeAll(){ if(overPopup) return; map.closePopup(); highlight(null); }
-function attach(l){ if(l.eachLayer && !l.feature){ l.eachLayer(attach); return; }
-  if(!l.feature||!l.getPopup||!l.getPopup()) return;
-  l.getPopup().options.autoPan=false;
-  l.on('mouseover',function(e){ clearTimeout(closeT); clearTimeout(hoverT);
-    if(window.SVI.quiet){ return; } // compare modes: click-only popups
-    hoverT=setTimeout(function(){ highlight(l); if(!(l.isPopupOpen&&l.isPopupOpen())) l.openPopup(e.latlng); },150); });
-  l.on('mouseout',function(){ clearTimeout(hoverT); clearTimeout(closeT); closeT=setTimeout(closeAll,300); });
-}
-var o=layer_control_097befece45624d0ea761f79e99176c6_layers.overlays; for(var n in o) attach(o[n]);
-map.on('popupopen',function(e){ var el=e.popup.getElement(); if(!el||el.__hov) return; el.__hov=true;
-  el.addEventListener('mouseenter',function(){ overPopup=true; clearTimeout(closeT); });
-  el.addEventListener('mouseleave',function(){ overPopup=false; clearTimeout(closeT); closeT=setTimeout(closeAll,300); }); });
-map.on('popupclose',function(){ overPopup=false; highlight(null); });
-})();
-
-
-var lg=document.getElementById('lg');
-if(lg){ var t=document.createElement('button'); t.className='btn'; t.id='lgbtn'; t.textContent='Legend';
-  t.style.cssText='position:fixed;bottom:22px;right:8px;z-index:9999';
-  document.body.appendChild(t);
-  function hide(){lg.style.display='none';t.style.display='block';}
-  function show(){lg.style.display='block';t.style.display='none';}
-  t.onclick=show; var c=document.createElement('div'); c.innerHTML='<button class="btn" style="float:right;padding:2px 6px">Hide</button>'; c.firstChild.onclick=hide; lg.insertBefore(c,lg.firstChild);
-  if(window.innerWidth<700) hide(); else show(); }
+ };
+window.SVI={DATA:DATA,popupHtml:popupHtml,explainText:explainText,aiUrl:aiUrl,holcLine:holcLine,LAB:LAB,HOVER:!window.matchMedia('(hover: none)').matches};
 })();
 
 </script>
 <script src="redlining.js"></script>
-<style>
-/* Phone drag bar (as in the other GIS for Equity apps): map on top, the
-   About text below. Drag the bar to give the map any share of the screen
-   from 15% to 90%; tap steps 25/50/85%. With About closed, or in the
-   side-by-side redlining view, the map keeps the whole screen. */
-#grab{display:none}
-@media (max-width:700px){
-  :root{--mapH:55svh}
-  body.sheet .folium-map{height:var(--mapH)!important}
-  body.sheet #grab{display:flex;position:fixed;left:0;right:0;top:var(--mapH);height:36px;z-index:10002;justify-content:center;align-items:center;padding:0;border:0;border-top:1px solid #888;background:#fff;touch-action:none;cursor:row-resize}
-  #grab span{width:40px;height:5px;border-radius:3px;background:#888}
-  body.sheet #about{top:calc(var(--mapH) + 36px);left:0;right:0;bottom:0;width:auto;border-radius:0;border-width:0;box-shadow:none}
-}
-</style>
-<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
-<script>
-(function(){
-var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
-var grab = document.getElementById('grab'), about = document.getElementById('about');
-var mapEl = document.querySelector('.folium-map');
-var drag = null, snap = 1;
-
-// Sheet layout only while About is open and the side-by-side view is off.
-function sync(){
-  if(sync.busy){ return; }
-  sync.busy = true;
-  var open = about.style.display !== 'none';
-  document.body.classList.toggle('sheet', open && !document.body.classList.contains('side'));
-  window.dispatchEvent(new Event('resize'));
-  sync.busy = false;
-}
-new MutationObserver(sync).observe(about, {attributes:true, attributeFilter:['style']});
-new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['class']});
-
-function setMapH(px){
-  var vh = window.innerHeight;
-  px = Math.max(vh * MAP_MIN, Math.min(vh * MAP_MAX, px));
-  document.documentElement.style.setProperty('--mapH', px + 'px');
-  window.dispatchEvent(new Event('resize'));
-}
-function nearest(){
-  var share = mapEl.offsetHeight / window.innerHeight, best = 0;
-  SNAPS.forEach(function(s, i){ if(Math.abs(s - share) < Math.abs(SNAPS[best] - share)){ best = i; } });
-  return best;
-}
-grab.addEventListener('pointerdown', function(e){
-  grab.setPointerCapture(e.pointerId);
-  drag = {y:e.clientY, h:mapEl.offsetHeight, moved:false};
-});
-grab.addEventListener('pointermove', function(e){
-  if(!drag){ return; }
-  var dy = e.clientY - drag.y;
-  if(Math.abs(dy) > TAP_PX){ drag.moved = true; }
-  if(drag.moved){ setMapH(drag.h + dy); }
-});
-grab.addEventListener('pointerup', function(){
-  if(!drag){ return; }
-  if(drag.moved){ snap = nearest(); }
-  else { snap = (snap + 1) % SNAPS.length; setMapH(window.innerHeight * SNAPS[snap]); }
-  drag = null;
-});
-sync();
-})();
-</script>
+<script src="ui.js"></script>
+<script src="terrain.js"></script>
 </html>

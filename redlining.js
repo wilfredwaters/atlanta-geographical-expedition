@@ -62,13 +62,13 @@ var AD = [['date','Surveyed'],['occ','Residents (occupation, class)'],['income',
   ['mort','Mortgage money'],['remarks','Remarks']];
 
 function areaHtml(p){
-  var h = '<b style="color:'+HOLC_EDGE[p.g]+'">'+p.g+' &middot; '+HOLC_NAME[p.g]+'</b><br><b>'+esc(p.c)+' '+esc(p.l)+(p.n?' &mdash; '+esc(p.n):'')+'</b>';
+  var h = '<b style="color:color-mix(in srgb,'+HOLC_EDGE[p.g]+' 65%,var(--fg))">'+p.g+' &middot; '+HOLC_NAME[p.g]+'</b><br><b>'+esc(p.c)+' '+esc(p.l)+(p.n?' &mdash; '+esc(p.n):'')+'</b>';
   AD.forEach(function(f){
     if(!p[f[0]]){ return; }
-    h += '<div style="margin-top:3px"><span style="color:#555">'+f[1]+'</span><br>'+esc(p[f[0]])+'</div>';
+    h += '<div style="margin-top:3px"><span style="color:var(--muted)">'+f[1]+'</span><br>'+esc(p[f[0]])+'</div>';
   });
   h += '<div style="margin-top:6px"><a href="'+p.u+'" target="_blank" rel="noopener">Original form and scan (Mapping Inequality)</a></div>';
-  h += '<span style="color:#555">1930s appraisers\' words, kept as written.</span>';
+  h += '<span style="color:var(--muted)">1930s appraisers\' words, kept as written.</span>';
   return h;
 }
 
@@ -88,7 +88,7 @@ var tip = document.createElement('div');
 tip.id = 'holc-tip';
 document.body.appendChild(tip);
 document.addEventListener('mousemove', function(e){
-  tip.style.left = (e.clientX + 14) + 'px';
+  tip.style.left = Math.max(4, Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8)) + 'px';
   tip.style.top = (e.clientY + 14) + 'px';
 });
 
@@ -106,7 +106,7 @@ function tractTip(id){
 }
 
 function areaTip(p){
-  return '<b style="color:'+HOLC_EDGE[p.g]+'">'+p.g+'</b> '+esc(p.c)+' '+esc(p.l)+(p.n ? ' &middot; '+esc(p.n) : '');
+  return '<b style="color:color-mix(in srgb,'+HOLC_EDGE[p.g]+' 65%,var(--fg))">'+p.g+'</b> '+esc(p.c)+' '+esc(p.l)+(p.n ? ' &middot; '+esc(p.n) : '');
 }
 
 function tipOn(l, html){
@@ -124,8 +124,7 @@ function tipAll(l){
   var id = l.feature.properties.GEOID || l.feature.id;
   tipOn(l, function(){ return tractTip(id); });
 }
-var ov = layer_control_097befece45624d0ea761f79e99176c6_layers.overlays;
-for(var k in ov){ tipAll(ov[k]); }
+[choropleth_16a573e410c3036aa9f5ae79511ce959, geo_json_cbd8c3b3a785c6e242ed10f7b457e624, geo_json_61cc50ef9183145099fdb1e3ebcef135, minority_layer, noHsGroup].forEach(tipAll);
 
 // --- Layers (factories: Side by side needs a second copy) --------------
 
@@ -141,7 +140,7 @@ function areaLayer(pane, outline){
     style:function(f){ var g=f.properties.g;
       return outline ? {color:HOLC_EDGE[g], weight:3, fillColor:HOLC_COL[g], fillOpacity:0, opacity:1}
                      : {color:HOLC_EDGE[g], weight:1, fillColor:HOLC_COL[g], fillOpacity:0.75, opacity:1}; },
-    onEachFeature:function(f,l){ l.bindPopup(areaHtml(f.properties), {maxWidth:320, maxHeight:Math.round(window.innerHeight*0.6)});
+    onEachFeature:function(f,l){ l.on('click', function(){ UI.show(areaHtml(f.properties), f.properties.c+f.properties.l, true); });
       tipOn(l, function(){ return areaTip(f.properties); }); },
     attribution:CITE});
 }
@@ -160,7 +159,7 @@ function tractLayer(pane){
       filter:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id]; return t && t[0] >= MIN_COVER; },
       style:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id], k=hrsGrade(t[1]);
         return {fillColor:HOLC_COL[k], fillOpacity:0.8, color:'white', weight:0.5}; },
-      onEachFeature:function(f,l){ var id=f.properties.GEOID||f.id; l.bindPopup(tractHtml(id), {maxWidth:300});
+      onEachFeature:function(f,l){ var id=f.properties.GEOID||f.id; l.on('click', function(){ UI.show(tractHtml(id), id, true); });
         tipOn(l, function(){ return tractTip(id); }); },
       attribution:CITE}).addTo(g);
   });
@@ -226,7 +225,7 @@ var map2 = null, past2 = null, ring1 = null, ring2 = null, syncing = false;
 
 function sync(from, to){
   from.on('move', function(){
-    if(syncing){ return; }
+    if(syncing || !document.body.classList.contains('side')){ return; }
     syncing = true;
     to.setView(from.getCenter(), from.getZoom(), {animate:false});
     syncing = false;
@@ -239,9 +238,17 @@ function linkCursor(from, ring){
   from.on('mouseout', function(){ ring.setStyle({opacity:0}); });
 }
 
+// The map box changes size with this mode; keep the same center.
+function setSide(on){
+  if(document.body.classList.contains('side') === on){ return; }
+  var c = map.getCenter();
+  document.body.classList.toggle('side', on);
+  map.invalidateSize({pan:false});
+  map.setView(c, map.getZoom(), {animate:false});
+}
+
 function sideOn(){
-  document.body.classList.add('side');
-  map.invalidateSize();
+  setSide(true);
   if(!map2){
     map2 = L.map(div2, {zoomControl:false, attributionControl:true});
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19,
@@ -253,7 +260,7 @@ function sideOn(){
     ring1 = L.circleMarker(map.getCenter(), ringStyle).addTo(map);
     ring2 = L.circleMarker(map.getCenter(), ringStyle).addTo(map2);
     linkCursor(map, ring2); linkCursor(map2, ring1);
-    var tag = L.control({position:'bottomleft'});
+    var tag = L.control({position:'topleft'});
     tag.onAdd = function(){ var d=L.DomUtil.create('div','side-tag'); d.textContent='1930s HOLC'; return d; };
     tag.addTo(map2);
   }
@@ -264,10 +271,7 @@ function sideOn(){
   tramsSync();
 }
 
-function sideOff(){
-  document.body.classList.remove('side');
-  map.invalidateSize();
-}
+function sideOff(){ setSide(false); }
 
 // --- Streetcars ---------------------------------------------------------
 // Atlanta 1928 and 1871-1920 (OpenHistoricalMap, CC0),
@@ -290,8 +294,8 @@ function tramHtml(p){
   else if(p.st){ h += '<br>On '+esc(p.st); }
   if(p.via){ h += ' ('+esc(p.via)+')'; }
   if(p.o){ h += '<br>Operator: '+esc(p.o); }
-  if(p.note){ h += '<br><span style="color:#555">'+esc(p.note)+'</span>'; }
-  return h + '<br><span style="color:#555">'+(p.c === 'Atlanta' ? TRAM_SRC.Atlanta.split('; ')[p.y === 'early' ? 1 : 0] : TRAM_SRC[p.c])+'</span>';
+  if(p.note){ h += '<br><span style="color:var(--muted)">'+esc(p.note)+'</span>'; }
+  return h + '<br><span style="color:var(--muted)">'+(p.c === 'Atlanta' ? TRAM_SRC.Atlanta.split('; ')[p.y === 'early' ? 1 : 0] : TRAM_SRC[p.c])+'</span>';
 }
 
 function tramTip(p){
@@ -302,13 +306,12 @@ function tramTip(p){
 function tramLayer(){
   return L.geoJson(TRAMS, {pane:TRAM, renderer:L.svg({pane:TRAM}),
     style:function(f){ var early = f.properties.y === 'early';
-      return {color:TRAM_COL, weight:early ? 2 : 3, opacity:early ? 0.75 : 0.95, dashArray:early ? '5 5' : null}; },
-    onEachFeature:function(f,l){ l.bindPopup(tramHtml(f.properties), {maxWidth:300});
+      return {color:TRAM_COL, weight:early ? 1.5 : 2.5, opacity:early ? 0.75 : 0.95, dashArray:early ? '5 5' : null}; },
+    onEachFeature:function(f,l){ l.on('click', function(){ UI.show(tramHtml(f.properties), 'tram', true); });
       tipOn(l, function(){ return tramTip(f.properties); }); }});
 }
 
 var trams = tramLayer().addTo(map), trams2 = null;
-layer_control_097befece45624d0ea761f79e99176c6.addOverlay(trams, 'Historic streetcar lines (Atlanta 1871-1928, Detroit 1941)');
 
 // The side-by-side map mirrors the streetcar toggle.
 function tramsSync(){
@@ -316,7 +319,6 @@ function tramsSync(){
   if(!trams2){ map2.createPane(TRAM).style.zIndex = 445; trams2 = tramLayer(); }
   if(map.hasLayer(trams)){ trams2.addTo(map2); } else { map2.removeLayer(trams2); }
 }
-map.on('overlayadd overlayremove', tramsSync);
 
 // --- Mode switching ---------------------------------------------------
 
@@ -329,17 +331,20 @@ function apply(){
   bar.style.display = 'none';
   map.getPane(PAST).style.opacity = 1;
   sideOff();
-  ui.op.style.display = state.mode === MODE.OVER && state.view !== VIEW.AREA ? 'block' : 'none';
-  legendShow(state.mode !== MODE.OFF);
+  ui.op.hidden = state.mode !== MODE.OVER || state.view === VIEW.AREA;
+  ui.past.hidden = state.mode === MODE.OFF;
+  if(window.UI){ UI.legend(); UI.unpreview(); }
   window.SVI.quiet = state.mode !== MODE.OFF;
   tip.style.display = 'none';
-  if(window.SVI.quiet){ map.closePopup(); }
 
   if(state.mode === MODE.OFF){ return; }
   if(state.mode === MODE.SIDE){ sideOn(); return; }
 
   past = pastLayer(state.view, PAST, state.mode === MODE.OVER && state.view === VIEW.AREA).addTo(map);
   if(state.mode === MODE.SWIPE){
+    // Start in the middle of the part the panels leave free.
+    var pad = UI.pads(), w = map.getSize().x;
+    swipeX = (pad.left + w - pad.right) / 2 / w;
     bar.style.display = 'block';
     swipeUpdate();
     return;
@@ -352,17 +357,14 @@ function apply(){
 // --- Control panel ----------------------------------------------------
 
 var ui = {};
-var ctl = L.control({position:'topright'});
-ctl.onAdd = function(){
-  var d = L.DomUtil.create('div', 'leaflet-bar holc-ctl');
-  d.innerHTML = '<b>Compare with 1930s redlining</b>'
+(function(){
+  var d = document.getElementById('holc-ctl');
+  d.innerHTML = '<h2>Compare with 1930s redlining</h2>'
     + '<div class="seg" data-k="mode">'
     + '<button data-v="off">Off</button><button data-v="swipe">Swipe</button><button data-v="side">Side by side</button><button data-v="over">Overlay</button></div>'
-    + '<div class="lbl">1930s layer</div><div class="seg" data-k="view">'
-    + '<button data-v="scan">Original maps</button><button data-v="area">HOLC grades</button><button data-v="tract">Tract score</button></div>'
-    + '<div class="op" style="display:none"><span class="lbl">Opacity</span> <input type="range" min="0" max="100" value="70"></div>';
-  L.DomEvent.disableClickPropagation(d);
-  L.DomEvent.disableScrollPropagation(d);
+    + '<div class="past"><h2>1930s layer</h2><div class="seg" data-k="view">'
+    + '<button data-v="scan">Original maps</button><button data-v="area">HOLC grades</button><button data-v="tract">Tract score</button></div></div>'
+    + '<label class="op">Opacity <input type="range" min="0" max="100" value="70"></label>';
   Array.prototype.forEach.call(d.querySelectorAll('.seg'), function(seg){
     seg.addEventListener('click', function(e){
       var v = e.target.getAttribute('data-v');
@@ -376,30 +378,17 @@ ctl.onAdd = function(){
     state.opacity = this.value / 100;
     if(state.mode === MODE.OVER && state.view !== VIEW.AREA){ map.getPane(PAST).style.opacity = state.opacity; }
   });
+  ui.past = d.querySelector('.past');
   mark(d);
-  return d;
-};
+})();
 function mark(d){
   Array.prototype.forEach.call(d.querySelectorAll('.seg button'), function(b){
     var k = b.parentNode.getAttribute('data-k');
     b.classList.toggle('on', state[k] === b.getAttribute('data-v'));
   });
 }
-ctl.addTo(map);
 
-// --- Legend and About chart -------------------------------------------
-
-var lgHolc = document.createElement('div');
-lgHolc.innerHTML = '<b>1930s HOLC grade</b>' + ['A','B','C','D'].map(function(g){
-  return '<div><i style="background:'+HOLC_COL[g]+'"></i>'+g+' '+HOLC_NAME[g]+'</div>'; }).join('')
-  + '<small>Tract score: area-weighted grade, A=1 to D=4</small>';
-var lgEl = document.getElementById('lg');
-if(lgEl){ lgEl.appendChild(lgHolc); }
-var lgTram = document.createElement('div');
-lgTram.innerHTML = '<b>Streetcar lines</b><div><i style="background:none;border:0;border-top:3px solid '+TRAM_COL+';height:0;margin-top:5px"></i>Atlanta 1928, Detroit 1941</div>'
-  + '<div><i style="background:none;border:0;border-top:2px dashed '+TRAM_COL+';height:0;margin-top:5px"></i>Atlanta 1871-1920</div>';
-if(lgEl){ lgEl.appendChild(lgTram); }
-function legendShow(on){ lgHolc.style.display = on ? 'block' : 'none'; }
+// --- About chart -------------------------------------------
 
 // Mean SVI by the grade covering most of each tract, per metro.
 var chart = document.getElementById('holc-chart');
@@ -423,5 +412,7 @@ if(rho){
     return '<tr><td>'+t[1]+'</td><td>'+HOLC_STATS.Atlanta.rho[t[0]].toFixed(2)+'</td><td>'+HOLC_STATS.Detroit.rho[t[0]].toFixed(2)+'</td></tr>'; }).join('');
 }
 
+window.HOLC = {state:state, COL:HOLC_COL, NAME:HOLC_NAME, TRAM_COL:TRAM_COL, trams:trams, tramsSync:tramsSync,
+  resize:function(){ if(map2){ map2.invalidateSize({pan:false}); } }};
 apply();
 })();
