@@ -1,0 +1,234 @@
+// Panels, controls, legend and details. Layout matches regime-change.
+//
+//   controls --> one tract color layer + extras --> legend, 3D view
+//   hover / click a shape --> details panel (click pins it)
+(function(){
+var map = map_81f614882c315cc8a20dc059629ce4e3;
+var PHONE = window.matchMedia('(max-width:700px)');
+var SIDE_MIN = 260, SIDE_MAX = 720, SECTION_MIN = 80;
+var root = document.documentElement;
+
+function $(id){ return document.getElementById(id); }
+
+// --- Tract colors: one at a time ---------------------------------------
+// value() also sets the 3D height; lo..hi is the height range.
+
+var SVI_KEY = [['#238443','High (0.75-1.00)'],['#78c679','Moderate-high (0.50-0.75)'],['#c2e699','Low-moderate (0.25-0.50)'],['#ffffcc','Low (0.00-0.25)']];
+var MIN_KEY = [['#3f007d','97%+'],['#6a51a3','90-97%'],['#9e9ac8','75-90%'],['#cbc9e2','50-75%'],['#f2f0f7','Under 50%']];
+var COLORS = {
+  svi:{title:'Overall SVI (national percentile)', layer:choropleth_16a573e410c3036aa9f5ae79511ce959, key:SVI_KEY,
+    lo:0, hi:1, height:'higher overall SVI', value:function(d){ return d.r; }, color:function(d){ return sviCol(d.r); }},
+  driver:{title:'#1 structural driver', layer:geo_json_cbd8c3b3a785c6e242ed10f7b457e624,
+    key:Object.keys(DRV_COL).map(function(k){ return [DRV_COL[k], SVI.LAB[k]]; }),
+    lo:7, hi:20, height:'that driver is a bigger share of the score (7% to 20%+)', value:function(d){ return d.s ? d.s[0][1] : undefined; },
+    color:function(d){ return d.s ? DRV_COL[d.s[0][0]] : '#cccccc'; }},
+  minority:{title:'Minority share', layer:minority_layer, key:MIN_KEY,
+    lo:0, hi:100, height:'higher minority share', value:function(d){ return d.MINRTY ? d.MINRTY[0] : undefined; },
+    color:function(d){ return d.MINRTY ? mcol(d.MINRTY[0], false) : '#eeeeee'; }},
+  none:{title:'', layer:geo_json_61cc50ef9183145099fdb1e3ebcef135, key:[]}
+};
+var BASES = {osm:tile_layer_89240c9b1be5fc90cde2dd77200731a4, gray:tile_gray, topo:tile_topo};
+var EXTRAS = {county:countyLayer, trams:HOLC.trams, nohs:noHsGroup};
+
+var UI = window.UI = {color:'svi', base:'osm', scale:'all', height:1, fit:1, view:'map', COLORS:COLORS, BASES:BASES,
+  on:function(k){ return map.hasLayer(EXTRAS[k]); }, legend:legend, show:show, hover:hover, redraw3d:function(){}};
+
+function setLayer(layer, on){ if(on){ map.addLayer(layer); } else { map.removeLayer(layer); } }
+
+function draw(){
+  Object.keys(COLORS).forEach(function(k){ setLayer(COLORS[k].layer, k === UI.color); });
+  Object.keys(BASES).forEach(function(k){ setLayer(BASES[k], k === UI.base); });
+  Object.keys(EXTRAS).forEach(function(k){ setLayer(EXTRAS[k], $('x-' + k).checked); });
+  if(UI.on('nohs')){ noHsGroup.bringToFront(); }
+  HOLC.tramsSync();
+  Array.prototype.forEach.call(document.querySelectorAll('.seg[data-ui] button'), function(b){
+    b.classList.toggle('on', UI[b.parentNode.getAttribute('data-ui')] === b.getAttribute('data-v'));
+  });
+  legend();
+  UI.redraw3d();
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('.seg[data-ui]'), function(seg){
+  seg.addEventListener('click', function(e){
+    var v = e.target.getAttribute('data-v');
+    if(!v){ return; }
+    UI[seg.getAttribute('data-ui')] = v;
+    draw();
+  });
+});
+Object.keys(EXTRAS).forEach(function(k){ $('x-' + k).onchange = draw; });
+$('tall').oninput = function(){ UI.height = +this.value; UI.redraw3d(); };
+
+// --- Legend: only what is on the map ------------------------------------
+
+function swatches(rows){ return rows.map(function(r){ return '<div><i style="background:' + r[0] + '"></i>' + r[1] + '</div>'; }).join(''); }
+function line(css, text){ return '<div><i class="ln" style="border-top:' + css + '"></i>' + text + '</div>'; }
+
+function legend(){
+  var c = COLORS[UI.color], h = '', flat = UI.view === 'map';
+  if(c.title){ h += '<b>' + c.title + '</b>' + swatches(c.key); }
+  if(c.title && !flat){
+    h += '<small>Taller = ' + c.height + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>';
+  }
+  if(flat && HOLC.state.mode !== 'off'){
+    h += '<b>1930s HOLC grade</b>' + swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }))
+      + '<small>Tract score: area-weighted grade, A=1 to D=4</small>';
+  }
+  if(UI.on('trams')){ h += '<b>Streetcar lines</b>' + line('2.5px solid ' + HOLC.TRAM_COL, 'Atlanta 1928, Detroit 1941') + line('1.5px dashed ' + HOLC.TRAM_COL, 'Atlanta 1871-1920'); }
+  if(UI.on('nohs')){ h += '<b>No diploma (DeKalb)</b>' + line('4px solid #e6007e', 'Priority tracts') + line('4px solid #08519c', 'Dunwoody cluster schools'); }
+  $('lg').innerHTML = h;
+}
+
+// --- Details panel ------------------------------------------------------
+// Hovering previews a tract. A click pins it, so the pointer can cross
+// other tracts to reach the panel; Close or a second click unpins.
+
+var info = $('info'), pinned = null, shownId = null, ring = null;
+map.createPane('hl').style.zIndex = 448;
+map.getPane('hl').style.pointerEvents = 'none';
+
+var FEATS = {};
+EXTRA_GEO.features.forEach(function(f){ FEATS[f.properties.GEOID] = f; });
+minority_data.features.forEach(function(f){ FEATS[f.properties.GEOID] = f; });
+UI.FEATS = FEATS;
+
+function mark(id){
+  if(ring){ map.removeLayer(ring); ring = null; }
+  UI.marked = id;
+  if(id && FEATS[id]){ ring = L.geoJson(FEATS[id], {pane:'hl', interactive:false, style:{color:'#111', weight:3, fill:false}}).addTo(map); }
+  UI.redraw3d();
+}
+
+function show(html, key, pin){
+  info.querySelector('.ibd').innerHTML = html;
+  info.querySelector('.ibd').scrollTop = 0;
+  shownId = key;
+  pinned = pin ? key : null;
+  info.querySelector('.ihd span').textContent = pin ? 'Pinned' : 'Click the map to pin';
+  info.hidden = false;
+  document.body.classList.add('info');
+  if(pin && PHONE.matches){ $('sheet').scrollTop = 0; }
+  mark(FEATS[key] ? key : null);
+}
+function close(){
+  info.hidden = true;
+  pinned = shownId = null;
+  document.body.classList.remove('info');
+  mark(null);
+}
+function hover(id){ if(SVI.HOVER && !pinned && id !== shownId && SVI.DATA[id]){ show(SVI.popupHtml(id), id, false); } }
+UI.unpreview = function(){ if(!pinned && !info.hidden){ close(); } };
+UI.pick = function(id){
+  if(!SVI.DATA[id]){ return; }
+  if(pinned === id){ close(); return; }
+  show(SVI.popupHtml(id), id, true);
+};
+$('infoClose').onclick = close;
+
+function attach(l){
+  if(l.unbindPopup){ l.unbindPopup(); }
+  if(l.eachLayer && !l.feature){ l.eachLayer(attach); return; }
+  if(!l.feature){ return; }
+  var id = l.feature.properties.GEOID || l.feature.id;
+  // Compare modes show a one-line tip on hover instead (redlining.js).
+  l.on('mouseover', function(){ if(!SVI.quiet){ hover(id); } });
+  l.on('click', function(){ UI.pick(id); });
+}
+Object.keys(COLORS).forEach(function(k){ attach(COLORS[k].layer); });
+attach(noHsGroup);
+
+// --- Top bar: view and jump buttons -------------------------------------
+
+// The free part of the map: right of the left panel, left of the details.
+function pads(){
+  if(PHONE.matches || document.body.classList.contains('side')){ return {left:0, right:0}; }
+  return {left:$('side').offsetWidth + 20, right:info.hidden ? 0 : info.offsetWidth + 20};
+}
+UI.pads = pads;
+// 3D heights grow as the view widens, or a whole metro would look flat.
+var FIT_ZOOM = 11, FIT_RATE = 0.45;
+function fit(){ UI.fit = Math.pow(2, Math.max(0, FIT_ZOOM - map.getZoom()) * FIT_RATE); UI.redraw3d(); }
+function jump(names){
+  UI.unpreview();
+  var b = L.latLngBounds([]), p = pads(), top = PHONE.matches ? 0 : $('top').offsetHeight + 16;
+  names.forEach(function(n){ b.extend(ctyBounds[n]); });
+  map.fitBounds(b, {animate:false, paddingTopLeft:[p.left, top], paddingBottomRight:[p.right, 0]});
+  fit();
+  if(UI.fly3d){ UI.fly3d(); }
+}
+CITY.forEach(function(c){
+  var g = document.createElement('span');
+  [[c[0], c[1]]].concat(c[1].map(function(n){ return [n, [n]]; })).forEach(function(x, i){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = x[0]; b.className = i ? '' : 'city';
+    b.onclick = function(){ jump(x[1]); };
+    g.appendChild(b);
+  });
+  $('top').appendChild(g);
+});
+
+function setView(v){
+  UI.view = v;
+  if(v === '3d' && UI.color === 'none'){ UI.color = 'svi'; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-view') === v); });
+  $('c3d').hidden = v !== '3d';
+  $('holc-ctl').hidden = v === '3d';
+  $('c-none').hidden = v === '3d';
+  $('holc-tip').style.display = 'none';
+  draw();
+  if(v === '3d'){ fit(); TERRAIN.open(); } else { TERRAIN.close(); }
+}
+UI.setView = setView;
+$('vw').onclick = function(e){ var v = e.target.getAttribute('data-view'); if(v && v !== UI.view){ setView(v); } };
+
+// --- Resizing -----------------------------------------------------------
+
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+// Drag or arrow keys; size() reads the current size, set() applies one.
+function resizer(id, axis, dir, size, set){
+  var h = $(id);
+  h.addEventListener('pointerdown', function(e){
+    var at = e[axis], was = size();
+    h.setPointerCapture(e.pointerId);
+    h.onpointermove = function(ev){ set(was + (ev[axis] - at) * dir); };
+  });
+  ['pointerup', 'pointercancel'].forEach(function(t){ h.addEventListener(t, function(){ h.onpointermove = null; }); });
+  h.addEventListener('keydown', function(e){
+    var d = {ArrowRight:20, ArrowDown:20, ArrowLeft:-20, ArrowUp:-20}[e.key];
+    if(d){ e.preventDefault(); set(size() + d * dir); }
+  });
+}
+function width(name){ return function(w){ root.style.setProperty(name, clamp(w, SIDE_MIN, Math.min(SIDE_MAX, window.innerWidth - 300)) + 'px'); }; }
+resizer('edge', 'clientX', 1, function(){ return $('side').offsetWidth; }, width('--sideW'));
+resizer('infoEdge', 'clientX', -1, function(){ return info.offsetWidth; }, width('--infoW'));
+resizer('split', 'clientY', 1, function(){ return $('ctl').offsetHeight; }, function(h){
+  root.style.setProperty('--topH', clamp(h, SECTION_MIN, $('side').clientHeight - SECTION_MIN) + 'px');
+});
+
+// Phone bar under the map: drag to any height (15-90%); tap steps.
+var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6, drag = null;
+function setMapH(px){ root.style.setProperty('--mapH', clamp(px, window.innerHeight * MAP_MIN, window.innerHeight * MAP_MAX - $('top').offsetHeight) + 'px'); }
+function step(){
+  var share = $('mapbox').offsetHeight / window.innerHeight;
+  var next = SNAPS.filter(function(s){ return s > share + 0.08; })[0] || SNAPS[0];
+  setMapH(window.innerHeight * next);
+}
+$('grab').addEventListener('pointerdown', function(e){ this.setPointerCapture(e.pointerId); drag = {y:e.clientY, h:$('mapbox').offsetHeight, moved:false}; });
+$('grab').addEventListener('pointermove', function(e){
+  if(!drag){ return; }
+  if(Math.abs(e.clientY - drag.y) > TAP_PX){ drag.moved = true; }
+  if(drag.moved){ setMapH(drag.h + e.clientY - drag.y); }
+});
+$('grab').addEventListener('pointerup', function(){ if(drag && !drag.moved){ step(); } drag = null; });
+$('grab').addEventListener('pointercancel', function(){ drag = null; });
+$('grab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); step(); } });
+
+new ResizeObserver(function(){ map.invalidateSize({pan:false}); HOLC.resize(); }).observe($('mapbox'));
+new ResizeObserver(function(){ root.style.setProperty('--barH', $('top').offsetHeight + 'px'); }).observe($('top'));
+
+map.zoomControl.setPosition('bottomright');
+map.invalidateSize();
+draw();
+jump(['DeKalb']);
+})();

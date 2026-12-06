@@ -1,0 +1,108 @@
+/* Layout shared with the other GIS for Equity apps (see regime-change).
+   Desktop: one left panel (controls and legend above, About below), a
+   details panel on the right, jump buttons on top.
+   Phone: buttons, map, drag bar; everything else scrolls underneath. */
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#5f6368;--line:#d0d0d0;--panel:rgba(255,255,255,.96);--link:#1a5fb4;--sideW:370px;--infoW:340px;--barH:30px}
+@media (prefers-color-scheme:dark){:root{--bg:#17181b;--fg:#e8e8ea;--muted:#a0a3a8;--line:#3a3b40;--panel:rgba(23,24,27,.96);--link:#8fc1ff}}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
+.legend.leaflet-control{display:none}
+#mapbox{position:absolute;inset:0;z-index:0}
+#mapbox .folium-map{height:100%}
+#sheet{display:contents}
+#grab{display:none}
+
+/* Top bar */
+#top{position:absolute;top:10px;left:calc(var(--sideW) + 24px);right:10px;z-index:600;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;pointer-events:none}
+#top span{display:inline-flex;gap:3px;pointer-events:auto}
+#top button,.seg button{font:600 12px sans-serif;padding:4px 9px;border:1px solid var(--muted);border-radius:16px;background:var(--panel);color:var(--fg);cursor:pointer}
+#top button{box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#top .city{background:var(--muted);color:var(--bg)}
+#top [aria-pressed="true"],.seg .on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+/* Panels */
+#side,#info{position:absolute;bottom:10px;z-index:500;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
+#side{top:10px;left:10px;width:var(--sideW)}
+#ctl{flex:none;height:var(--topH,62%);overflow:auto;padding:8px 12px}
+#about{flex:1;min-height:0;overflow:auto;padding:8px 12px}
+#split{flex:none;height:10px;cursor:row-resize;touch-action:none;border:solid var(--line);border-width:1px 0;background:linear-gradient(var(--muted),var(--muted)) center/36px 3px no-repeat}
+#edge,#infoEdge{position:absolute;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none}
+#edge{right:-5px}
+#infoEdge{left:-5px}
+#split:hover,#edge:hover,#infoEdge:hover,#split:focus,#edge:focus,#infoEdge:focus{outline:none;background-color:color-mix(in srgb,var(--muted) 25%,transparent)}
+#info{top:calc(var(--barH) + 20px);right:10px;width:var(--infoW);font-size:13px}
+#info[hidden]{display:none}
+#info .ihd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
+#info .ibd{flex:1;min-height:0;overflow:auto;padding:8px 12px}
+#side a,#info a{color:var(--link)}
+#side .btn,#info .btn{font:12px sans-serif;padding:4px 9px;border:1px solid var(--muted);border-radius:6px;background:transparent;color:var(--fg)}
+#ctl h1{font:700 18px/1.2 Georgia,serif;margin:0 0 2px}
+#ctl .sub{font-size:12px;color:var(--muted);margin:0}
+#ctl h2{font:600 11px sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 0 4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+#ctl label{display:flex;align-items:center;gap:7px;font-size:13px;margin:2px 0;cursor:pointer}
+#ctl input[type=range]{flex:1;min-width:0}
+#ctl .op[hidden]{display:none}
+#lg{font-size:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}
+#lg b,#lg small{grid-column:1/-1;margin-top:4px}
+#lg small{color:var(--muted);margin:0}
+#lg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-2px;border:1px solid #888}
+#lg i.ln{height:0;border:0;vertical-align:4px}
+#about h1{font:700 17px/1.2 Georgia,serif;margin:0 0 6px}
+#about h2{font-size:15px;font-weight:600;margin:16px 0 4px}
+#about p,#about li{font-size:13px}
+#about table{border-collapse:collapse;font-size:12px;color:var(--fg)}
+#about td,#about th{border:1px solid var(--line);padding:3px}
+.hbar{display:flex;align-items:center;gap:6px;margin:2px 0;font-size:12px}
+.hk{width:52px}
+.hv{height:12px;border:1px solid}
+
+/* Map furniture */
+.cty-lbl span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:#000;font:bold 15px -apple-system,Segoe UI,Arial,sans-serif;text-shadow:-2px 0 #fff,2px 0 #fff,0 -2px #fff,0 2px #fff,-1px -1px #fff,1px 1px #fff,-1px 1px #fff,1px -1px #fff}
+.swipe-bar{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#222;z-index:800;cursor:ew-resize;touch-action:none;display:none}
+.swipe-knob{position:absolute;top:50%;left:-14px;width:32px;height:32px;margin-top:-16px;border-radius:50%;background:#222;color:#fff;font:bold 18px/30px sans-serif;text-align:center}
+.swipe-bar span{position:absolute;bottom:26px;white-space:nowrap;background:#222;color:#fff;font:bold 12px sans-serif;padding:3px 6px;border-radius:4px}
+.swipe-l{right:8px}
+.swipe-r{left:8px}
+.side-tag{background:#222;color:#fff;font:bold 12px sans-serif;padding:3px 6px;border-radius:4px}
+#holc-tip{position:fixed;z-index:10001;pointer-events:none;display:none;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font:12px sans-serif;max-width:340px}
+#map2{display:none}
+body.side .folium-map{width:50%!important}
+body.side #map2{display:block;position:absolute;top:0;right:0;width:50%;height:100%;border-left:3px solid #222}
+
+/* 3D view, over the map */
+#terrain{position:absolute;inset:0;z-index:1100;background:#dfe5ea}
+#terrain[hidden]{display:none}
+#tbtn{position:absolute;right:10px;bottom:26px;z-index:2;display:grid;gap:2px}
+#tbtn button{width:32px;height:32px;border:1px solid #888;border-radius:4px;background:#fff;color:#222;font:700 17px/1 sans-serif;cursor:pointer}
+#tmsg{position:absolute;right:4px;bottom:2px;z-index:2;font:11px sans-serif;color:#333;background:rgba(255,255,255,.8);padding:1px 5px}
+
+@media (min-width:701px){
+  /* Keep both compare maps, and the map buttons, clear of the panels. */
+  body.side #mapbox{left:calc(var(--sideW) + 20px)}
+  body.side.info #mapbox{right:calc(var(--infoW) + 20px)}
+  body.info:not(.side) .leaflet-right{right:calc(var(--infoW) + 14px)}
+  body.info:not(.side) #tbtn,body.info:not(.side) #tmsg{right:calc(var(--infoW) + 24px)}
+  .leaflet-left{left:calc(var(--sideW) + 14px)}
+  body.side .leaflet-left{left:0}
+  body.side #map2 .leaflet-top{top:calc(var(--barH) + 14px)}
+}
+@media (max-width:700px){
+  :root{--mapH:50svh}
+  body{display:flex;flex-direction:column;height:100svh}
+  #top{position:static;flex:none;justify-content:flex-start;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+  #top button{box-shadow:none}
+  #mapbox{position:relative;inset:auto;flex:none;height:var(--mapH)}
+  #grab{display:flex;flex:none;justify-content:center;align-items:center;width:100%;height:32px;padding:0;border:0;background:var(--bg);touch-action:none;cursor:row-resize}
+  #grab span{width:40px;height:5px;border-radius:3px;background:#9a9aa2}
+  #sheet{display:block;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+  #side,#info{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:none}
+  #info{border-bottom:1px solid var(--line)}
+  #ctl,#about{height:auto;overflow:visible;padding:8px 14px 12px}
+  #about{border-top:1px solid var(--line);padding-bottom:28px}
+  #info .ibd{overflow:visible}
+  #split,#edge,#infoEdge{display:none}
+  .seg button{padding:7px 11px}
+  #ctl label{min-height:32px}
+  body.side #mapbox .folium-map{width:100%!important;height:50%}
+  body.side #map2{top:50%;width:100%;height:50%;border-left:0;border-top:3px solid #222}
+}

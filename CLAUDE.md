@@ -7,7 +7,12 @@ Bunge's 1968 expedition), Oakland (343/350) and Macomb (236/243), MI. Served by 
 
 ## Files
 
-- `index.html` — the whole app (~1.5MB). Too big to read in one go: use
+- `ui.css`, `ui.js` — layout (shared look with regime-change), controls,
+  legend, details panel (hover previews, click pins), phone drag bar.
+  One tract color layer shows at a time (`COLORS`).
+- `terrain.js` — 3D view (deck.gl, loaded on first use): tracts raised by
+  the variable that colors them. `MAX_M` sets the exaggeration.
+- `index.html` — page, data and popup text (~1.5MB). Too big to read in one go: use
   grep, or read by line range.
 - `SUMMARY.md` — method and findings, in plain language.
 - `README.md` — project and Meetup context.
@@ -46,11 +51,10 @@ Folium variable names are hashed and must be used exactly:
 | Name | What it is |
 |---|---|
 | `map_81f614882c315cc8a20dc059629ce4e3` | the Leaflet map |
-| `layer_control_097befece45624d0ea761f79e99176c6` | layer control |
 | `geo_json_bf9a23d19065cc6d2d806ecafd7be546` | SVI GeoJSON; per-tract properties live here |
 | `choropleth_16a573e410c3036aa9f5ae79511ce959` | "Overall SVI" overlay |
 | `geo_json_cbd8c3b3a785c6e242ed10f7b457e624` | "#1 structural driver" overlay |
-| `geo_json_61cc50ef9183145099fdb1e3ebcef135` | "Click for details" overlay |
+| `geo_json_61cc50ef9183145099fdb1e3ebcef135` | invisible tracts, used when Color is None |
 
 Hand-written code sits in the last `<script>` blocks:
 
@@ -60,9 +64,8 @@ Hand-written code sits in the last `<script>` blocks:
   `[value, moe]` for MINRTY, POV150, UNINSUR, HBURD.
 - GeoJSON properties hold `RPL_THEMES`, `share_<MEASURE>` (fractions),
   `struct1..3`, `top1..5`, `half` (north/south), `pop`.
-- `popupHtml`, `explainText`, `aiUrl` build popups (`AI` lists the
-  ChatGPT, Claude and Grok links); hover popups bind to
-  every overlay in the layer control.
+- `popupHtml`, `explainText`, `aiUrl` build the details text (`AI` lists
+  the ChatGPT, Claude and Grok links).
 - The About panel is static HTML in `<div id="about">`.
 - Non-DeKalb features are added to every overlay except
   `noHsGroup` in the block just above `NOHS_PRI`; `DATA` is extended with
@@ -70,15 +73,14 @@ Hand-written code sits in the last `<script>` blocks:
   mean structural share (DeKalb 70.5, Fulton 71.1, Wayne 66.5, Oakland
   62.6, Macomb 64.6, Clayton 74.7) for
   popups, explanations and the AI question. `CITY` groups the county
-  buttons (top right) by city; each fits that county's bounds.
+  buttons (top) by city; each fits that county's bounds.
 - `countyLayer` ("County boundaries" overlay, on by default):
   `COUNTY_LINES` outlines (black, weight 3.5) and names (`.cty-lbl`,
-  white halo) in panes `ctyLines`/`ctyLabels`, which ignore the mouse. The legend (`#lg`) sits bottom right so
-  the About panel doesn't cover it.
+  white halo) in panes `ctyLines`/`ctyLabels`, which ignore the mouse.
 
 ## No-diploma layer (`noHsGroup`)
 
-DeKalb only. On by default and first in the layer list. Outlines only,
+DeKalb only. On by default. Outlines only,
 weight 4.
 
 - Magenta `#e6007e`: `NOHS_PRI`, 11 tracts meeting all three tests —
@@ -112,6 +114,7 @@ every map move.
 
 ## Working rules
 
+- Run a local server to test; 3D needs WebGL.
 - Work on a branch. Send the changed `index.html` for review. Merge to
   `main` only on approval; merging publishes the site.
 - After editing a script block, extract it and run `node --check`.
