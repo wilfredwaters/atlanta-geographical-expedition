@@ -72,6 +72,7 @@ body.side #map2{display:block;position:absolute;top:0;right:0;width:50%;height:1
 /* 3D view, over the map */
 #terrain{position:absolute;inset:0;z-index:1100;background:#dfe5ea}
 #terrain[hidden]{display:none}
+#tkey{position:absolute;left:8px;bottom:26px;z-index:2;font:13px/1.4 sans-serif;color:#222;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:4px;pointer-events:none}
 #tbtn{position:absolute;right:10px;bottom:26px;z-index:2;display:grid;gap:2px}
 #tbtn button{width:32px;height:32px;border:1px solid #888;border-radius:4px;background:#fff;color:#222;font:700 17px/1 sans-serif;cursor:pointer}
 #tmsg{position:absolute;right:4px;bottom:2px;z-index:2;font:11px sans-serif;color:#333;background:rgba(255,255,255,.8);padding:1px 5px}
@@ -83,6 +84,7 @@ body.side #map2{display:block;position:absolute;top:0;right:0;width:50%;height:1
   body.info:not(.side) .leaflet-right{right:calc(var(--infoW) + 14px)}
   body.info:not(.side) #tbtn,body.info:not(.side) #tmsg{right:calc(var(--infoW) + 24px)}
   .leaflet-left{left:calc(var(--sideW) + 14px)}
+  #tkey{left:calc(var(--sideW) + 24px)}
   body.side .leaflet-left{left:0}
   body.side #map2 .leaflet-top{top:calc(var(--barH) + 14px)}
 }
