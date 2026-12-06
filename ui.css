@@ -46,6 +46,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #lg b,#lg small{grid-column:1/-1;margin-top:4px}
 #lg small{color:var(--muted);margin:0}
 #lg i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-2px;border:1px solid #888}
+#lg button{display:flex;align-items:center;min-height:24px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#lg button i{flex:none}
+#lg button[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
 #lg i.ln{height:0;border:0;vertical-align:4px}
 #about h1{font:700 17px/1.2 Georgia,serif;margin:0 0 6px}
 #about h2{font-size:15px;font-weight:600;margin:16px 0 4px}

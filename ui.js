@@ -63,22 +63,45 @@ $('tall').oninput = function(){ UI.height = +this.value; UI.redraw3d(); };
 
 // --- Legend: only what is on the map ------------------------------------
 
-function swatches(rows){ return rows.map(function(r){ return '<div><i style="background:' + r[0] + '"></i>' + r[1] + '</div>'; }).join(''); }
-function line(css, text){ return '<div><i class="ln" style="border-top:' + css + '"></i>' + text + '</div>'; }
+// Entries are switches. Each names a CSS class its shapes carry; off
+// classes are hidden by one style rule, on both maps. 3D reads UI.off.
+var off = UI.off = {}, offCss = document.head.appendChild(document.createElement('style'));
+UI.cls = function(k, col){ return 'k-' + k + '-' + col.replace('#', ''); };
+function entry(icon, text, cls){
+  if(!cls){ return '<div>' + icon + text + '</div>'; }
+  return '<button type="button" data-off="' + cls + '" aria-pressed="' + !off[cls] + '">' + icon + '<span>' + text + '</span></button>';
+}
+function swatches(rows, k){ return rows.map(function(r){ return entry('<i style="background:' + r[0] + '"></i>', r[1], k && UI.cls(k, r[0])); }).join(''); }
+function line(css, text, cls){ return entry('<i class="ln" style="border-top:' + css + '"></i>', text, cls); }
+$('lg').onclick = function(e){
+  var b = e.target.closest('[data-off]');
+  if(!b){ return; }
+  var cls = b.getAttribute('data-off');
+  off[cls] = !off[cls];
+  b.setAttribute('aria-pressed', !off[cls]);
+  var gone = Object.keys(off).filter(function(k){ return off[k]; });
+  offCss.textContent = gone.length ? '.' + gone.join(',.') + '{display:none}' : '';
+  UI.redraw3d();
+};
+// Leaflet reads className when it draws a shape; drawn ones get it now.
+function tag(l, cls){
+  l.options.className = cls;
+  if(l.getElement && l.getElement()){ l.getElement().classList.add(cls); }
+}
 
 function legend(){
   var c = COLORS[UI.color], h = '', flat = UI.view === 'map';
   // 3D names color and height apart: they differ for #1 driver.
-  if(c.title){ h += '<b>' + (flat ? '' : 'Color: ') + c.title + '</b>' + swatches(c.key); }
+  if(c.title){ h += '<b>' + (flat ? '' : 'Color: ') + c.title + '</b>' + swatches(c.key, UI.color); }
   if(c.title && !flat){
     h += '<b>Height: ' + c.height + '</b><small>Taller = higher ' + c.height + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>';
   }
   if(flat && HOLC.state.mode !== 'off'){
-    h += '<b>1930s HOLC grade</b>' + swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }))
+    h += '<b>1930s HOLC grade</b>' + swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }), HOLC.state.view !== 'scan' && 'holc')
       + '<small>Tract score: area-weighted grade, A=1 to D=4</small>';
   }
-  if(UI.on('trams')){ h += '<b>Streetcar lines</b>' + line('2.5px solid ' + HOLC.TRAM_COL, 'Atlanta 1928, Detroit 1941') + line('1.5px dashed ' + HOLC.TRAM_COL, 'Atlanta 1871-1920'); }
-  if(UI.on('nohs')){ h += '<b>No diploma (DeKalb)</b>' + line('4px solid #e6007e', 'Priority tracts') + line('4px solid #08519c', 'Dunwoody cluster schools'); }
+  if(UI.on('trams')){ h += '<b>Streetcar lines</b>' + line('2.5px solid ' + HOLC.TRAM_COL, 'Atlanta 1928, Detroit 1941', 'k-tram-main') + line('1.5px dashed ' + HOLC.TRAM_COL, 'Atlanta 1871-1920', 'k-tram-early'); }
+  if(UI.on('nohs')){ h += '<b>No diploma (DeKalb)</b>' + line('4px solid #e6007e', 'Priority tracts', UI.cls('nohs', '#e6007e')) + line('4px solid #08519c', 'Dunwoody cluster schools', UI.cls('nohs', '#08519c')); }
   $('lg').innerHTML = h;
 }
 
@@ -128,17 +151,19 @@ UI.pick = function(id){
 };
 $('infoClose').onclick = close;
 
-function attach(l){
+function attach(l, k){
   if(l.unbindPopup){ l.unbindPopup(); }
-  if(l.eachLayer && !l.feature){ l.eachLayer(attach); return; }
+  if(l.eachLayer && !l.feature){ l.eachLayer(function(x){ attach(x, k); }); return; }
   if(!l.feature){ return; }
   var id = l.feature.properties.GEOID || l.feature.id;
   // Compare modes show a one-line tip on hover instead (redlining.js).
   l.on('mouseover', function(){ if(!SVI.quiet){ hover(id); } });
   l.on('click', function(){ UI.pick(id); });
+  var col = k === 'nohs' ? l.options.color : COLORS[k].color && COLORS[k].color(SVI.DATA[id] || {});
+  if(col){ tag(l, UI.cls(k, col)); }
 }
-Object.keys(COLORS).forEach(function(k){ attach(COLORS[k].layer); });
-attach(noHsGroup);
+Object.keys(COLORS).forEach(function(k){ attach(COLORS[k].layer, k); });
+attach(noHsGroup, 'nohs');
 
 // --- Top bar: view and jump buttons -------------------------------------
 
@@ -183,6 +208,31 @@ function setView(v){
 }
 UI.setView = setView;
 $('vw').onclick = function(e){ var v = e.target.getAttribute('data-view'); if(v && v !== UI.view){ setView(v); } };
+
+// --- My location (locate.js) --------------------------------------------
+
+var ZOOM_FLAT = 15, ZOOM_3D = 12, ZOOM_3D_PHONE = 11;   // closer in 3D, the blocks hide the view
+var AROUND = [[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]], M_PER_DEG = 111320;
+
+// Name and pin the tract. If the GPS error reaches another tract, say so.
+function foundMe(me){
+  var t = TERRAIN.at(me.lng, me.lat), near = ' Accurate to about ' + UI.locate.dist(me.acc);
+  if(!t){ return 'You are outside the six mapped counties.' + near + '.'; }
+  var d = SVI.DATA[t.id], r = me.acc / M_PER_DEG, rx = r / Math.cos(me.lat * Math.PI / 180);
+  var edge = AROUND.some(function(a){ return TERRAIN.at(me.lng + a[0] * rx, me.lat + a[1] * r) !== t; });
+  near += edge ? ', so you could be in a neighboring tract.' : '.';
+  if(!d){ return 'You are in a tract with no SVI data.' + near; }
+  show(SVI.popupHtml(t.id), t.id, true);
+  return 'You are in ' + d.n + '.' + near;
+}
+UI.locate = locateMe(map, {pads:pads, found:foundMe, after:function(){ fit(); UI.fly3d(); },
+  zoom:function(){ return UI.view !== '3d' ? ZOOM_FLAT : PHONE.matches ? ZOOM_3D_PHONE : ZOOM_3D; },
+  where:function(){
+    TERRAIN.toMap();
+    var c = map.getCenter(), z = map.getZoom();
+    return function(){ map.setView(c, z, {animate:false}); fit(); UI.fly3d(); };
+  }});
+$('tbtn').prepend(UI.locate.button());
 
 // --- Resizing -----------------------------------------------------------
 

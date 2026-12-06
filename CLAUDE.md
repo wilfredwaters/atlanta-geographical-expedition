@@ -12,6 +12,9 @@ Bunge's 1968 expedition), Oakland (343/350) and Macomb (236/243), MI. Served by 
   One tract color layer shows at a time (`COLORS`).
 - `terrain.js` — 3D view (deck.gl, loaded on first use): tracts raised by
   the variable that colors them. `MAX_M` sets the exaggeration.
+- `locate.js` — GPS button, the same file in every GIS for Equity app.
+- Legend entries are switches: shapes carry a `k-…` class (`UI.cls`),
+  off ones are hidden by CSS; 3D reads `UI.off`.
 - `index.html` — page, data and popup text (~1.5MB). Too big to read in one go: use
   grep, or read by line range.
 - `SUMMARY.md` — method and findings, in plain language.
