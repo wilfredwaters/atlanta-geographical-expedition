@@ -659,4 +659,68 @@ if(lg){ var t=document.createElement('button'); t.className='btn'; t.id='lgbtn';
 
 </script>
 <script src="redlining.js"></script>
+<style>
+/* Phone drag bar (as in the other GIS for Equity apps): map on top, the
+   About text below. Drag the bar to give the map any share of the screen
+   from 15% to 90%; tap steps 25/50/85%. With About closed, or in the
+   side-by-side redlining view, the map keeps the whole screen. */
+#grab{display:none}
+@media (max-width:700px){
+  :root{--mapH:55svh}
+  body.sheet .folium-map{height:var(--mapH)!important}
+  body.sheet #grab{display:flex;position:fixed;left:0;right:0;top:var(--mapH);height:36px;z-index:10002;justify-content:center;align-items:center;padding:0;border:0;border-top:1px solid #888;background:#fff;touch-action:none;cursor:row-resize}
+  #grab span{width:40px;height:5px;border-radius:3px;background:#888}
+  body.sheet #about{top:calc(var(--mapH) + 36px);left:0;right:0;bottom:0;width:auto;border-radius:0;border-width:0;box-shadow:none}
+}
+</style>
+<button id="grab" type="button" aria-label="Drag or tap to resize the map"><span></span></button>
+<script>
+(function(){
+var SNAPS = [0.25, 0.5, 0.85], MAP_MIN = 0.15, MAP_MAX = 0.9, TAP_PX = 6;
+var grab = document.getElementById('grab'), about = document.getElementById('about');
+var mapEl = document.querySelector('.folium-map');
+var drag = null, snap = 1;
+
+// Sheet layout only while About is open and the side-by-side view is off.
+function sync(){
+  if(sync.busy){ return; }
+  sync.busy = true;
+  var open = about.style.display !== 'none';
+  document.body.classList.toggle('sheet', open && !document.body.classList.contains('side'));
+  window.dispatchEvent(new Event('resize'));
+  sync.busy = false;
+}
+new MutationObserver(sync).observe(about, {attributes:true, attributeFilter:['style']});
+new MutationObserver(sync).observe(document.body, {attributes:true, attributeFilter:['class']});
+
+function setMapH(px){
+  var vh = window.innerHeight;
+  px = Math.max(vh * MAP_MIN, Math.min(vh * MAP_MAX, px));
+  document.documentElement.style.setProperty('--mapH', px + 'px');
+  window.dispatchEvent(new Event('resize'));
+}
+function nearest(){
+  var share = mapEl.offsetHeight / window.innerHeight, best = 0;
+  SNAPS.forEach(function(s, i){ if(Math.abs(s - share) < Math.abs(SNAPS[best] - share)){ best = i; } });
+  return best;
+}
+grab.addEventListener('pointerdown', function(e){
+  grab.setPointerCapture(e.pointerId);
+  drag = {y:e.clientY, h:mapEl.offsetHeight, moved:false};
+});
+grab.addEventListener('pointermove', function(e){
+  if(!drag){ return; }
+  var dy = e.clientY - drag.y;
+  if(Math.abs(dy) > TAP_PX){ drag.moved = true; }
+  if(drag.moved){ setMapH(drag.h + dy); }
+});
+grab.addEventListener('pointerup', function(){
+  if(!drag){ return; }
+  if(drag.moved){ snap = nearest(); }
+  else { snap = (snap + 1) % SNAPS.length; setMapH(window.innerHeight * SNAPS[snap]); }
+  drag = null;
+});
+sync();
+})();
+</script>
 </html>
