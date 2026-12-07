@@ -13,7 +13,8 @@ Bunge's 1968 expedition), Oakland (343/350) and Macomb (236/243), MI. Served by 
 - `terrain.js` — 3D view (deck.gl, loaded on first use): tracts raised by
   the variable that colors them. `MAX_M` sets the exaggeration.
 - `locate.js` — GPS button, the same file in every GIS for Equity app.
-- Legend entries are switches: shapes carry a `k-…` class (`UI.cls`),
+- The legend is a layer list (`legend()` in `ui.js`): a checkbox per
+  layer, its categories below. Categories are switches: shapes carry a `k-…` class (`UI.cls`),
   off ones are hidden by CSS; 3D reads `UI.off`.
 - `index.html` — page, data and popup text (~1.5MB). Too big to read in one go: use
   grep, or read by line range.
@@ -57,7 +58,7 @@ Folium variable names are hashed and must be used exactly:
 | `geo_json_bf9a23d19065cc6d2d806ecafd7be546` | SVI GeoJSON; per-tract properties live here |
 | `choropleth_16a573e410c3036aa9f5ae79511ce959` | "Overall SVI" overlay |
 | `geo_json_cbd8c3b3a785c6e242ed10f7b457e624` | "#1 structural driver" overlay |
-| `geo_json_61cc50ef9183145099fdb1e3ebcef135` | invisible tracts, used when Color is None |
+| `geo_json_61cc50ef9183145099fdb1e3ebcef135` | invisible tracts, used when no tract layer is on |
 
 Hand-written code sits in the last `<script>` blocks:
 

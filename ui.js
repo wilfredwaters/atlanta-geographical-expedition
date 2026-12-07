@@ -30,7 +30,7 @@ var COLORS = {
   none:{title:'', layer:geo_json_61cc50ef9183145099fdb1e3ebcef135, key:[]}
 };
 var BASES = {osm:tile_layer_89240c9b1be5fc90cde2dd77200731a4, gray:tile_gray, topo:tile_topo};
-var EXTRAS = {county:countyLayer, trams:HOLC.trams, nohs:noHsGroup};
+var EXTRAS = {county:countyLayer, trams:HOLC.trams, nohs:noHsGroup}, extraOn = {county:true, trams:true, nohs:true};
 
 var UI = window.UI = {color:'svi', base:'osm', scale:'all', height:1, fit:1, view:'map', COLORS:COLORS, BASES:BASES,
   on:function(k){ return map.hasLayer(EXTRAS[k]); }, legend:legend, show:show, hover:hover, redraw3d:function(){}};
@@ -40,7 +40,7 @@ function setLayer(layer, on){ if(on){ map.addLayer(layer); } else { map.removeLa
 function draw(){
   Object.keys(COLORS).forEach(function(k){ setLayer(COLORS[k].layer, k === UI.color); });
   Object.keys(BASES).forEach(function(k){ setLayer(BASES[k], k === UI.base); });
-  Object.keys(EXTRAS).forEach(function(k){ setLayer(EXTRAS[k], $('x-' + k).checked); });
+  Object.keys(EXTRAS).forEach(function(k){ setLayer(EXTRAS[k], extraOn[k]); });
   if(UI.on('nohs')){ noHsGroup.bringToFront(); }
   HOLC.tramsSync();
   Array.prototype.forEach.call(document.querySelectorAll('.seg[data-ui] button'), function(b){
@@ -58,12 +58,26 @@ Array.prototype.forEach.call(document.querySelectorAll('.seg[data-ui]'), functio
     draw();
   });
 });
-Object.keys(EXTRAS).forEach(function(k){ $('x-' + k).onchange = draw; });
 $('tall').oninput = function(){ UI.height = +this.value; UI.redraw3d(); };
 
-// --- Legend: only what is on the map ------------------------------------
+// --- Layer list ---------------------------------------------------------
 
-// Entries are switches. Each names a CSS class its shapes carry; off
+// Every layer has a checkbox; a layer that is on shows its legend. Tract
+// layers would cover each other, so ticking one unticks the last.
+function layer(k, name, on, legend){
+  return '<div class="lay"><label><input type="checkbox" data-layer="' + k + '"' + (on ? ' checked' : '') + '>' + name + '</label>'
+    + (on && legend ? '<div class="cats">' + legend + '</div>' : '') + '</div>';
+}
+$('lg').onchange = function(e){
+  var k = e.target.getAttribute('data-layer');
+  if(k === 'holc'){ HOLC.toggle(); }
+  else if(COLORS[k]){ UI.color = e.target.checked ? k : 'none'; draw(); }
+  else { extraOn[k] = e.target.checked; draw(); }
+  // The list was redrawn: give the keyboard its place back.
+  $('lg').querySelector('[data-layer="' + k + '"]').focus({preventScroll:true});
+};
+
+// Legend entries are switches too. Each names a CSS class its shapes carry; off
 // classes are hidden by one style rule, on both maps. 3D reads UI.off.
 var off = UI.off = {}, offCss = document.head.appendChild(document.createElement('style'));
 UI.cls = function(k, col){ return 'k-' + k + '-' + col.replace('#', ''); };
@@ -90,18 +104,21 @@ function tag(l, cls){
 }
 
 function legend(){
-  var c = COLORS[UI.color], h = '', flat = UI.view === 'map';
-  // 3D names color and height apart: they differ for #1 driver.
-  if(c.title){ h += '<b>' + (flat ? '' : 'Color: ') + c.title + '</b>' + swatches(c.key, UI.color); }
-  if(c.title && !flat){
-    h += '<b>Height: ' + c.height + '</b><small>Taller = higher ' + c.height + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>';
+  var flat = UI.view === 'map', mode = HOLC.state.mode;
+  var h = ['svi', 'driver', 'minority'].map(function(k){
+    var c = COLORS[k];
+    // 3D names the height: it differs from the color for #1 driver.
+    return layer(k, c.title, UI.color === k, swatches(c.key, k) + (flat ? '' : '<small><b>Height: ' + c.height + '.</b> Taller = higher'
+      + (UI.scale === 'each' ? ', scaled within each county: compare heights inside a county only' : '') + '.</small>'));
+  }).join('');
+  if(flat){
+    h += layer('holc', '1930s redlining (HOLC grades)', mode !== 'off',
+      swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }), HOLC.state.view !== 'scan' && 'holc')
+      + '<small>Tract score: area-weighted grade, A=1 to D=4</small>');
   }
-  if(flat && HOLC.state.mode !== 'off'){
-    h += '<b>1930s HOLC grade</b>' + swatches(['A','B','C','D'].map(function(g){ return [HOLC.COL[g], g + ' ' + HOLC.NAME[g]]; }), HOLC.state.view !== 'scan' && 'holc')
-      + '<small>Tract score: area-weighted grade, A=1 to D=4</small>';
-  }
-  if(UI.on('trams')){ h += '<b>Streetcar lines</b>' + line('2.5px solid ' + HOLC.TRAM_COL, 'Atlanta 1928, Detroit 1941', 'k-tram-main') + line('1.5px dashed ' + HOLC.TRAM_COL, 'Atlanta 1871-1920', 'k-tram-early'); }
-  if(UI.on('nohs')){ h += '<b>No diploma (DeKalb)</b>' + line('4px solid #e6007e', 'Priority tracts', UI.cls('nohs', '#e6007e')) + line('4px solid #08519c', 'Dunwoody cluster schools', UI.cls('nohs', '#08519c')); }
+  h += layer('trams', 'Historic streetcar lines', UI.on('trams'), line('2.5px solid ' + HOLC.TRAM_COL, 'Atlanta 1928, Detroit 1941', 'k-tram-main') + line('1.5px dashed ' + HOLC.TRAM_COL, 'Atlanta 1871-1920', 'k-tram-early'))
+    + layer('nohs', 'No-diploma priority tracts (DeKalb)', UI.on('nohs'), line('4px solid #e6007e', 'Priority tracts', UI.cls('nohs', '#e6007e')) + line('4px solid #08519c', 'Dunwoody cluster schools', UI.cls('nohs', '#08519c')))
+    + layer('county', 'County boundaries', UI.on('county'));
   $('lg').innerHTML = h;
 }
 
@@ -197,11 +214,9 @@ CITY.forEach(function(c){
 
 function setView(v){
   UI.view = v;
-  if(v === '3d' && UI.color === 'none'){ UI.color = 'svi'; }
   Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-view') === v); });
   $('c3d').hidden = v !== '3d';
   $('holc-ctl').hidden = v === '3d';
-  $('c-none').hidden = v === '3d';
   $('holc-tip').style.display = 'none';
   draw();
   if(v === '3d'){ fit(); TERRAIN.open(); } else { TERRAIN.close(); }

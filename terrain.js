@@ -45,7 +45,10 @@ function ranges(c){
 }
 
 function setHeights(){
-  var c = UI.COLORS[UI.color], range = ranges(c);
+  var c = UI.COLORS[UI.color];
+  // No tract layer on: flat ground, so lines and the map still show.
+  if(!c.value){ tracts.forEach(function(f){ f.off = true; f.h = 0; }); return; }
+  var range = ranges(c);
   tracts.forEach(function(f){
     var v = c.value(f.d);
     f.fill = rgb(c.color(f.d));
@@ -209,6 +212,7 @@ function redraw(){
 // On-map caption, as the legend sits below the map on phones.
 function caption(){
   var c = UI.COLORS[UI.color];
+  document.getElementById('tkey').hidden = !c.value;
   document.getElementById('tkey').innerHTML = '<b>Color:</b> ' + c.title + '<br><b>Height:</b> ' + c.height;
 }
 function help(){ return SVI.HOVER ? 'drag to move, right-drag to turn and tilt' : 'two fingers to turn and tilt'; }

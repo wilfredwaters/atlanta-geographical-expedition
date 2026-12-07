@@ -412,7 +412,15 @@ if(rho){
     return '<tr><td>'+t[1]+'</td><td>'+HOLC_STATS.Atlanta.rho[t[0]].toFixed(2)+'</td><td>'+HOLC_STATS.Detroit.rho[t[0]].toFixed(2)+'</td></tr>'; }).join('');
 }
 
-window.HOLC = {state:state, COL:HOLC_COL, NAME:HOLC_NAME, TRAM_COL:TRAM_COL, trams:trams, tramsSync:tramsSync,
+// Layer-list checkbox: off, or back to the last way of comparing.
+var lastMode = MODE.OVER;
+function toggle(){
+  if(state.mode === MODE.OFF){ state.mode = lastMode; } else { lastMode = state.mode; state.mode = MODE.OFF; }
+  mark(document.getElementById('holc-ctl'));
+  apply();
+}
+
+window.HOLC = {state:state, toggle:toggle, COL:HOLC_COL, NAME:HOLC_NAME, TRAM_COL:TRAM_COL, trams:trams, tramsSync:tramsSync,
   resize:function(){ if(map2){ map2.invalidateSize({pan:false}); } }};
 apply();
 })();
