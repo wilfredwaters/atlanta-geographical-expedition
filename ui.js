@@ -150,13 +150,19 @@ function show(html, key, pin){
   info.querySelector('.ihd span').textContent = pin ? 'Pinned' : 'Click the map to pin';
   info.hidden = false;
   document.body.classList.add('info');
+  document.body.classList.toggle('pinned', !!pin);
   if(pin && PHONE.matches){ $('sheet').scrollTop = 0; }
   mark(FEATS[key] ? key : null);
+  // Docking narrows the map: keep the pinned tract in view.
+  if(pin && ring && !PHONE.matches){
+    map.invalidateSize({animate:false});
+    map.panInside(ring.getBounds().getCenter(), {padding:[60, 60], animate:false});
+  }
 }
 function close(){
   info.hidden = true;
   pinned = shownId = null;
-  document.body.classList.remove('info');
+  document.body.classList.remove('info', 'pinned');
   mark(null);
 }
 function hover(id){ if(SVI.HOVER && !pinned && id !== shownId && SVI.DATA[id]){ show(SVI.popupHtml(id), id, false); } }
@@ -184,11 +190,8 @@ attach(noHsGroup, 'nohs');
 
 // --- Top bar: view and jump buttons -------------------------------------
 
-// The free part of the map: right of the left panel, left of the details.
-function pads(){
-  if(PHONE.matches || document.body.classList.contains('side')){ return {left:0, right:0}; }
-  return {left:$('side').offsetWidth + 20, right:info.hidden ? 0 : info.offsetWidth + 20};
-}
+// Part of the map under a floating preview; docked panels cover none.
+function pads(){ return {left:0, right:PHONE.matches || info.hidden || pinned ? 0 : info.offsetWidth + 20}; }
 UI.pads = pads;
 // 3D heights grow as the view widens, or a whole metro would look flat.
 var FIT_ZOOM = 11, FIT_RATE = 0.45;
@@ -292,7 +295,8 @@ $('grab').addEventListener('pointerup', function(){ if(drag && !drag.moved){ ste
 $('grab').addEventListener('pointercancel', function(){ drag = null; });
 $('grab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); step(); } });
 
-new ResizeObserver(function(){ map.invalidateSize({pan:false}); HOLC.resize(); }).observe($('mapbox'));
+dock.tab({side:'left', at:'var(--leftW)', bottom:'0px', off:'no-left'});
+new ResizeObserver(function(){ map.invalidateSize(PHONE.matches ? {pan:false} : {animate:false}); HOLC.resize(); }).observe($('mapbox'));
 new ResizeObserver(function(){ root.style.setProperty('--barH', $('top').offsetHeight + 'px'); }).observe($('top'));
 
 map.zoomControl.setPosition('bottomright');

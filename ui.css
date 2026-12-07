@@ -2,17 +2,21 @@
    Desktop: one left panel (controls and legend above, About below), a
    details panel on the right, jump buttons on top.
    Phone: buttons, map, drag bar; everything else scrolls underneath. */
-:root{--bg:#fff;--fg:#1d1d1f;--muted:#5f6368;--line:#d0d0d0;--panel:rgba(255,255,255,.96);--link:#1a5fb4;--sideW:370px;--infoW:340px;--barH:30px}
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#5f6368;--line:#d0d0d0;--panel:rgba(255,255,255,.96);--link:#1a5fb4;--sideW:min(370px,34vw);--infoW:min(340px,32vw);--barH:30px}
 @media (prefers-color-scheme:dark){:root{--bg:#17181b;--fg:#e8e8ea;--muted:#a0a3a8;--line:#3a3b40;--panel:rgba(23,24,27,.96);--link:#8fc1ff}}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,"Segoe UI",Arial,sans-serif}
 .legend.leaflet-control{display:none}
-#mapbox{position:absolute;inset:0;z-index:0}
+/* Docked panels: the map gets what they leave. A hover preview floats. */
+body{--leftW:var(--sideW);--rightW:0px}
+body.no-left{--leftW:0px}
+body.pinned{--rightW:var(--infoW)}
+#mapbox{position:absolute;inset:0 var(--rightW) 0 var(--leftW);z-index:0}
 #mapbox .folium-map{height:100%}
 #sheet{display:contents}
 #grab{display:none}
 
 /* Top bar */
-#top{position:absolute;top:10px;left:calc(var(--sideW) + 24px);right:10px;z-index:600;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;pointer-events:none}
+#top{position:absolute;top:10px;left:calc(var(--leftW) + 14px);right:calc(var(--rightW) + 10px);z-index:600;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;pointer-events:none}
 #top span{display:inline-flex;gap:3px;pointer-events:auto}
 #top button,.seg button{font:600 12px sans-serif;padding:4px 9px;border:1px solid var(--muted);border-radius:16px;background:var(--panel);color:var(--fg);cursor:pointer}
 #top button{box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -21,7 +25,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 
 /* Panels */
 #side,#info{position:absolute;bottom:10px;z-index:500;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.2)}
-#side{top:10px;left:10px;width:var(--sideW)}
+#side{top:0;left:0;bottom:0;width:var(--sideW);box-sizing:border-box;background:var(--bg);border-width:0 1px 0 0;border-radius:0;box-shadow:none}
 #ctl{flex:none;height:var(--topH,62%);overflow:auto;padding:8px 12px}
 #about{flex:1;min-height:0;overflow:auto;padding:8px 12px}
 #split{flex:none;height:10px;cursor:row-resize;touch-action:none;border:solid var(--line);border-width:1px 0;background:linear-gradient(var(--muted),var(--muted)) center/36px 3px no-repeat}
@@ -31,6 +35,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--
 #split:hover,#edge:hover,#infoEdge:hover,#split:focus,#edge:focus,#infoEdge:focus{outline:none;background-color:color-mix(in srgb,var(--muted) 25%,transparent)}
 #info{top:calc(var(--barH) + 20px);right:10px;width:var(--infoW);font-size:13px}
 #info[hidden]{display:none}
+body.pinned #info{top:0;right:0;bottom:0;box-sizing:border-box;background:var(--bg);border-width:0 0 0 1px;border-radius:0;box-shadow:none}
 #info .ihd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}
 #info .ibd{flex:1;min-height:0;overflow:auto;padding:8px 12px}
 #side a,#info a{color:var(--link)}
@@ -85,14 +90,9 @@ body.side #map2{display:block;position:absolute;top:0;right:0;width:50%;height:1
 #tmsg{position:absolute;right:4px;bottom:2px;z-index:2;font:11px sans-serif;color:#333;background:rgba(255,255,255,.8);padding:1px 5px}
 
 @media (min-width:701px){
-  /* Keep both compare maps, and the map buttons, clear of the panels. */
-  body.side #mapbox{left:calc(var(--sideW) + 20px)}
-  body.side.info #mapbox{right:calc(var(--infoW) + 20px)}
-  body.info:not(.side) .leaflet-right{right:calc(var(--infoW) + 14px)}
-  body.info:not(.side) #tbtn,body.info:not(.side) #tmsg{right:calc(var(--infoW) + 24px)}
-  .leaflet-left{left:calc(var(--sideW) + 14px)}
-  #tkey{left:calc(var(--sideW) + 24px)}
-  body.side .leaflet-left{left:0}
+  body.no-left #side{display:none}
+  body.info:not(.pinned) .leaflet-right{right:calc(var(--infoW) + 14px)}
+  body.info:not(.pinned) #tbtn,body.info:not(.pinned) #tmsg{right:calc(var(--infoW) + 24px)}
   body.side #map2 .leaflet-top{top:calc(var(--barH) + 14px)}
 }
 @media (max-width:700px){
@@ -104,7 +104,7 @@ body.side #map2{display:block;position:absolute;top:0;right:0;width:50%;height:1
   #grab{display:flex;flex:none;justify-content:center;align-items:center;width:100%;height:32px;padding:0;border:0;background:var(--bg);touch-action:none;cursor:row-resize}
   #grab span{width:40px;height:5px;border-radius:3px;background:#9a9aa2}
   #sheet{display:block;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
-  #side,#info{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:none}
+  #side,#info,body.pinned #info{position:static;width:auto;border:0;border-radius:0;box-shadow:none;background:none}
   #info{border-bottom:1px solid var(--line)}
   #ctl,#about{height:auto;overflow:visible;padding:8px 14px 12px}
   #about{border-top:1px solid var(--line);padding-bottom:28px}
