@@ -52,7 +52,7 @@ function setHeights(){
   tracts.forEach(function(f){
     var v = c.value(f.d);
     f.fill = rgb(c.color(f.d));
-    f.off = UI.off[UI.cls(UI.color, c.color(f.d))];
+    f.off = UI.off[UI.cls(UI.color, c.color(f.d))] || !UI.shown(f.id);
     if(v === undefined || f.off){ f.h = 0; return; }
     var r = range(f.id), t = (v - r[0]) / ((r[1] - r[0]) || 1);
     f.h = (BASE_M + MAX_M * Math.max(0, Math.min(1, t))) * UI.height * UI.fit;
@@ -111,6 +111,8 @@ function sample(path, nudge){
 function drape(pts, climb){
   var out = [], runs = [out], last = null;
   pts.forEach(function(p){
+    // With one county on, lines stop at its border
+    if(UI.county !== 'all' && !p[2].some(function(f){ return UI.shown(f.id); })){ last = null; out = []; runs.push(out); return; }
     var h = LIFT_M + p[2].reduce(function(m, f){ return Math.max(m, f.h); }, 0);
     if(last && h !== last[2]){
       if(climb){ out.push(h > last[2] ? [last[0], last[1], h] : [p[0], p[1], last[2]]); }
@@ -131,7 +133,7 @@ function buildLines(){
     });
   });
   COUNTY_LINES.features.forEach(function(f){
-    polys(f.geometry).forEach(function(p){ p.forEach(function(r){ lines.county.push({pts:sample(r, true), color:[0, 0, 0, 255], w:3.5}); }); });
+    polys(f.geometry).forEach(function(p){ p.forEach(function(r){ lines.county.push({pts:sample(r, true), color:[0, 0, 0, 255], w:3.5, county:f.properties.GEOID}); }); });
   });
 }
 
@@ -176,7 +178,7 @@ function layers(){
 
   function draped(k, climb){
     var all = [];
-    lines[k].filter(function(l){ return !UI.off[l.cls]; }).forEach(function(l){ drape(l.pts, climb).forEach(function(r){ all.push({path:r, color:l.color, w:l.w}); }); });
+    lines[k].filter(function(l){ return !UI.off[l.cls] && (!l.county || UI.shown(l.county)); }).forEach(function(l){ drape(l.pts, climb).forEach(function(r){ all.push({path:r, color:l.color, w:l.w}); }); });
     return all;
   }
   if(UI.on('county')){ out.push(pathLayer('county', draped('county', true))); }
@@ -185,7 +187,7 @@ function layers(){
     var o = [];
     [[NOHS_PRI, '#e6007e'], [NOHS_CLU, '#08519c']].forEach(function(g){
       if(UI.off[UI.cls('nohs', g[1])]){ return; }
-      g[0].forEach(function(id){ o = o.concat(outline(id, rgb(g[1]), 4)); });
+      g[0].filter(UI.shown).forEach(function(id){ o = o.concat(outline(id, rgb(g[1]), 4)); });
     });
     out.push(pathLayer('nohs', o));
   }
@@ -205,7 +207,7 @@ function meDot(){
 }
 function redraw(){
   if(!deckgl || !isOpen){ return; }
-  var key = [UI.color, UI.scale, UI.height, UI.fit, UI.base, UI.on('county'), UI.on('trams'), UI.on('nohs'), JSON.stringify(UI.off)].join();
+  var key = [UI.color, UI.scale, UI.height, UI.fit, UI.base, UI.on('county'), UI.on('trams'), UI.on('nohs'), UI.county, JSON.stringify(UI.off)].join();
   if(key !== redraw.key){ redraw.key = key; setHeights(); base = layers(); caption(); msg.textContent = TILES[UI.base][2] + ' · ' + help(); }
   deckgl.setProps({layers:base.concat(marked(), meDot())});
 }

@@ -90,6 +90,8 @@
 <a class="esj" href="https://wilfredwaters.github.io/gis-for-equity/" style="display:inline-block;margin:0 0 4px;font:600 12px/1.4 -apple-system,'Segoe UI',Arial,sans-serif;color:inherit;opacity:.8">&larr; Other ESJ Apps</a>
 <h1>Atlanta Geographical Expedition</h1>
 <p class="sub">Social vulnerability by census tract, Atlanta and Detroit, against 1930s redlining.</p>
+<h2>Show data for</h2>
+<div class="seg" data-ui="county" id="cty"></div>
 <h2>Layers</h2>
 <div id="lg"></div>
 <div id="c3d" hidden><h2>Terrain height</h2>
@@ -487,10 +489,10 @@ cmap.createPane('ctyLabels').style.zIndex=460;
 cmap.getPane('ctyLines').style.pointerEvents='none';
 cmap.getPane('ctyLabels').style.pointerEvents='none';
 var ctyBounds={};
-var countyLayer=L.featureGroup([L.geoJson(COUNTY_LINES,{pane:'ctyLines',interactive:false,style:{color:'#000',weight:3.5,opacity:1,fill:false},
+var countyLayer=L.featureGroup([L.geoJson(COUNTY_LINES,{pane:'ctyLines',interactive:false,style:function(f){ return {color:'#000',weight:3.5,opacity:1,fill:false,className:'c-'+f.properties.GEOID}; },
   onEachFeature:function(f,l){ ctyBounds[f.properties.NAME]=l.getBounds(); }})]);
 COUNTY_LINES.features.forEach(function(f){
-  var icon=L.divIcon({className:'cty-lbl',html:'<span>'+f.properties.NAME+'</span>',iconSize:null});
+  var icon=L.divIcon({className:'cty-lbl c-'+f.properties.GEOID,html:'<span>'+f.properties.NAME+'</span>',iconSize:null});
   countyLayer.addLayer(L.marker(f.properties.lab,{icon:icon,pane:'ctyLabels',interactive:false,keyboard:false}));
 });
 countyLayer.addTo(cmap);

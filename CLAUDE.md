@@ -10,6 +10,9 @@ Bunge's 1968 expedition), Oakland (343/350) and Macomb (236/243), MI. Served by 
 - `ui.css`, `ui.js` — layout (shared look with regime-change), controls,
   legend, details panel (hover previews, click pins), phone drag bar.
   One tract color layer shows at a time (`COLORS`).
+  "Show data for" keeps one county on (`only()`): other counties' shapes
+  carry a `c-<FIPS>` class and are hidden; the 1930s and streetcar panes are
+  clipped to the county. `UI.shown(id)` tells 3D which tracts to draw.
 - `terrain.js` — 3D view (deck.gl, loaded on first use): tracts raised by
   the variable that colors them. `MAX_M` sets the exaggeration.
 - `locate.js` — GPS button, the same file in every GIS for Equity app.

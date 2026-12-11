@@ -158,7 +158,7 @@ function tractLayer(pane){
     L.geoJson(fc, {pane:pane, renderer:L.svg({pane:pane}),
       filter:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id]; return t && t[0] >= MIN_COVER; },
       style:function(f){ var t=HOLC_TRACT[f.properties.GEOID||f.id], k=hrsGrade(t[1]);
-        return {fillColor:HOLC_COL[k], fillOpacity:0.8, color:'white', weight:0.5, className:UI.cls('holc', HOLC_COL[k])}; },
+        return {fillColor:HOLC_COL[k], fillOpacity:0.8, color:'white', weight:0.5, className:UI.cls('holc', HOLC_COL[k]) + ' c-' + (f.properties.GEOID||f.id).slice(0, 5)}; },
       onEachFeature:function(f,l){ var id=f.properties.GEOID||f.id; l.on('click', function(){ UI.show(tractHtml(id), id, true); });
         tipOn(l, function(){ return tractTip(id); }); },
       attribution:CITE}).addTo(g);
@@ -256,6 +256,7 @@ function sideOn(){
     map2.createPane(PAST).style.zIndex = 420;
     map2.setView(map.getCenter(), map.getZoom(), {animate:false});
     sync(map, map2); sync(map2, map);
+    map2.on('zoomend viewreset moveend', UI.clip);
     var ringStyle = {radius:9, color:'#000', weight:2, fill:false, opacity:0, interactive:false};
     ring1 = L.circleMarker(map.getCenter(), ringStyle).addTo(map);
     ring2 = L.circleMarker(map.getCenter(), ringStyle).addTo(map2);
@@ -269,6 +270,7 @@ function sideOn(){
   if(past2){ map2.removeLayer(past2); }
   past2 = pastLayer(state.view, PAST, false).addTo(map2);
   tramsSync();
+  UI.clip();
 }
 
 function sideOff(){ setSide(false); }
@@ -421,6 +423,7 @@ function toggle(){
 }
 
 window.HOLC = {state:state, toggle:toggle, COL:HOLC_COL, NAME:HOLC_NAME, TRAM_COL:TRAM_COL, trams:trams, tramsSync:tramsSync,
+  maps:function(){ return map2 ? [map, map2] : [map]; },
   resize:function(){ if(map2){ map2.invalidateSize({pan:false}); } }};
 apply();
 })();

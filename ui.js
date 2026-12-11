@@ -32,7 +32,7 @@ var COLORS = {
 var BASES = {osm:tile_layer_89240c9b1be5fc90cde2dd77200731a4, gray:tile_gray, topo:tile_topo};
 var EXTRAS = {county:countyLayer, trams:HOLC.trams, nohs:noHsGroup}, extraOn = {county:true, trams:true, nohs:true};
 
-var UI = window.UI = {color:'svi', base:'osm', scale:'all', height:1, fit:1, view:'map', COLORS:COLORS, BASES:BASES,
+var UI = window.UI = {color:'svi', base:'osm', scale:'all', county:'all', height:1, fit:1, view:'map', COLORS:COLORS, BASES:BASES,
   on:function(k){ return map.hasLayer(EXTRAS[k]); }, legend:legend, show:show, hover:hover, redraw3d:function(){}};
 
 function setLayer(layer, on){ if(on){ map.addLayer(layer); } else { map.removeLayer(layer); } }
@@ -54,6 +54,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.seg[data-ui]'), functio
   seg.addEventListener('click', function(e){
     var v = e.target.getAttribute('data-v');
     if(!v){ return; }
+    if(seg.id === 'cty'){ only(v, true); return; }
     UI[seg.getAttribute('data-ui')] = v;
     draw();
   });
@@ -99,9 +100,47 @@ $('lg').onclick = function(e){
 };
 // Leaflet reads className when it draws a shape; drawn ones get it now.
 function tag(l, cls){
-  l.options.className = cls;
+  l.options.className = ((l.options.className || '') + ' ' + cls).trim();
   if(l.getElement && l.getElement()){ l.getElement().classList.add(cls); }
 }
+
+// --- One county at a time -------------------------------------------------
+// Tracts, county lines and names carry the class c-<county FIPS>, so one style
+// rule hides the other counties. The 1930s layers and streetcar lines cross
+// county lines: their panes are clipped to the county instead.
+
+var ctyCss = document.head.appendChild(document.createElement('style')), CLIPPED = ['past', 'trams'];
+UI.shown = function(id){ return UI.county === 'all' || id.slice(0, 5) === UI.county; };
+var COUNTY = {}, FIPS = {};   // by code, by name
+COUNTY_LINES.features.forEach(function(f){ COUNTY[f.properties.GEOID] = f; FIPS[f.properties.NAME] = f.properties.GEOID; });
+
+function outlinePath(m){
+  var g = COUNTY[UI.county].geometry;
+  return (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).map(function(poly){
+    return poly.map(function(ring){
+      return 'M' + ring.map(function(p){ var q = m.latLngToLayerPoint([p[1], p[0]]); return q.x + ' ' + q.y; }).join('L') + 'Z';
+    }).join('');
+  }).join('');
+}
+UI.clip = function(){
+  HOLC.maps().forEach(function(m){
+    var css = UI.county === 'all' ? '' : 'path("' + outlinePath(m) + '")';
+    CLIPPED.forEach(function(n){ if(m.getPane(n)){ m.getPane(n).style.clipPath = css; } });
+  });
+};
+map.on('zoomend viewreset moveend', UI.clip);
+
+function only(county, go){
+  UI.county = county;
+  ctyCss.textContent = Object.keys(COUNTY).filter(function(k){ return !UI.shown(k); }).map(function(k){ return '.c-' + k; }).join(',') + '{display:none!important}';
+  if(shownId && FEATS[shownId] && !UI.shown(shownId)){ close(); }
+  UI.clip();
+  draw();
+  if(go && county !== 'all'){ jump([COUNTY[county].properties.NAME]); }
+}
+$('cty').innerHTML = '<button type="button" data-v="all">All</button>' + CITY.map(function(c){
+  return c[1].map(function(n){ return '<button type="button" data-v="' + FIPS[n] + '">' + n + '</button>'; }).join('');
+}).join('');
 
 function legend(){
   var flat = UI.view === 'map', mode = HOLC.state.mode;
@@ -184,6 +223,7 @@ function attach(l, k){
   l.on('click', function(){ UI.pick(id); });
   var col = k === 'nohs' ? l.options.color : COLORS[k].color && COLORS[k].color(SVI.DATA[id] || {});
   if(col){ tag(l, UI.cls(k, col)); }
+  tag(l, 'c-' + id.slice(0, 5));
 }
 Object.keys(COLORS).forEach(function(k){ attach(COLORS[k].layer, k); });
 attach(noHsGroup, 'nohs');
@@ -209,7 +249,11 @@ CITY.forEach(function(c){
   [[c[0], c[1]]].concat(c[1].map(function(n){ return [n, [n]]; })).forEach(function(x, i){
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = x[0]; b.className = i ? '' : 'city';
-    b.onclick = function(){ jump(x[1]); };
+    b.onclick = function(){
+      // With one county on, the data follows the button
+      if(UI.county !== 'all'){ only(i ? FIPS[x[0]] : 'all'); }
+      jump(x[1]);
+    };
     g.appendChild(b);
   });
   $('top').appendChild(g);
@@ -240,6 +284,7 @@ function foundMe(me){
   var edge = AROUND.some(function(a){ return TERRAIN.at(me.lng + a[0] * rx, me.lat + a[1] * r) !== t; });
   near += edge ? ', so you could be in a neighboring tract.' : '.';
   if(!d){ return 'You are in a tract with no SVI data.' + near; }
+  if(!UI.shown(t.id)){ only('all'); }
   show(SVI.popupHtml(t.id), t.id, true);
   return 'You are in ' + d.n + '.' + near;
 }
